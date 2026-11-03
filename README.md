@@ -33,6 +33,17 @@ Unlike network remote-control tools, this does not require a companion applicati
     - SteamOS
     - Windows XP Service Pack 2 and later
 
+## Features & Enhancements (新功能特性)
+
+- **Physical Remote Skins (实体遥控器高仿皮肤)**
+  - 🍎 **Apple TV 铝合金质感机身**: 阳极氧化铝拉丝机身、一体化 Clickpad 环形触控板与中心凹陷按键、双侧胶囊音量键。
+  - 📺 **小米极简黑曜石机身**: 磨砂深空灰材质、红色电源键、经典圆环方向轮与标志性三键排布（返回 `←`、主页 `⌂`、菜单 `≡`）。
+- **Jog-Wheel 旋钮手势**: 支持外环顺时针/逆时针旋转滑动，实现类似 iPod / 实体遥控器滚轮的高精度快进/快退/音量调节。
+- **Air Mouse 体感飞鼠**: 搭载赛博科技感霓虹准心雷达 HUD，支持按住瞄准 (Hold-to-Aim)、常开锁定、灵敏度切换与双键及侧边滚轮。
+- **Clipboard Text Injector (飞速打字)**: 一键读取手机剪贴板内容，批量模拟 HID 键盘极速敲入电视或电脑，免去电视端逐字选拼音的痛苦。
+- **Notification Remote (通知栏微型遥控条)**: 锁屏和下拉通知栏常驻播放/暂停、快进快退与音量控制，无需反复切回应用。
+- **Hardware Volume Intercept (物理音量键映射)**: 直接接管手机侧边实体音量键，操作目标设备音量。
+
 ## Implementation
 
 **Remote** registers with Android's `BluetoothHidDevice` profile and sends HID reports for keyboard, mouse, and remote control actions. This build uses the upstream project as a submodule in [`src`](src) with additional modifications in [`patches`](patches).
