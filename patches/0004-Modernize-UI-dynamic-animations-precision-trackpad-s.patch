@@ -1,4 +1,4 @@
-From 362b7ac37409bd17d2fcea5dc133bcb386b4c6e4 Mon Sep 17 00:00:00 2001
+From 89d50e9bd2ef68311014be056ebde23485ff5593 Mon Sep 17 00:00:00 2001
 From: xuchaojie <chaojie.xu@visionacademy.cn>
 Date: Tue, 3 Nov 2026 17:32:59 +0800
 Subject: [PATCH] Modernize UI: Apple TV and Xiaomi physical skins, Jog-Wheel
@@ -6,31 +6,32 @@ Subject: [PATCH] Modernize UI: Apple TV and Xiaomi physical skins, Jog-Wheel
  controller
 
 ---
- .idea/codeStyles/Project.xml                  | 123 +++++
+ .idea/codeStyles/Project.xml                  | 123 ++++
  .idea/codeStyles/codeStyleConfig.xml          |   5 +
+ .../atharok/btremote/common/utils/AppIcons.kt |  15 +-
  .../data/dataStore/SettingsDataStore.kt       |   2 +-
  .../services/BluetoothHidService.kt           |  13 +-
  .../components/customButtons/BasicButton.kt   |  26 +-
  .../ui/components/customButtons/HoldButton.kt |  32 +-
  .../ui/screens/DevicesSelectionScreen.kt      |  41 +-
- .../btremote/ui/screens/RemoteScreen.kt       | 519 +++++++++++++++---
+ .../btremote/ui/screens/RemoteScreen.kt       | 591 +++++++++++++++---
  .../com/atharok/btremote/ui/theme/Color.kt    |  86 +--
- .../btremote/ui/views/DeviceItemView.kt       | 219 +++++---
- .../views/keyboard/ClipboardInjectorDialog.kt | 228 ++++++++
- .../btremote/ui/views/mouse/AirMouseView.kt   | 490 +++++++++++++++++
+ .../btremote/ui/views/DeviceItemView.kt       | 219 +++++--
+ .../views/keyboard/ClipboardInjectorDialog.kt | 228 +++++++
+ .../btremote/ui/views/mouse/AirMouseView.kt   | 503 +++++++++++++++
  .../btremote/ui/views/mouse/MousePad.kt       | 111 +++-
- .../btremote/ui/views/mouse/MousePadLayout.kt | 219 ++++++--
- .../ui/views/remote/AppleTVRemoteLayout.kt    | 243 ++++++++
- .../views/remote/MultimediaButtonsLayout.kt   |  92 +++-
- .../btremote/ui/views/remote/RemoteSkin.kt    |  12 +
+ .../btremote/ui/views/mouse/MousePadLayout.kt | 219 +++++--
+ .../ui/views/remote/AppleTVRemoteLayout.kt    | 281 +++++++++
+ .../views/remote/MultimediaButtonsLayout.kt   |  92 ++-
+ .../btremote/ui/views/remote/RemoteSkin.kt    |  13 +
  .../ui/views/remote/VerticalButtonsLayout.kt  |  76 ++-
- .../ui/views/remote/XiaomiRemoteLayout.kt     | 214 ++++++++
- .../remoteNavigation/JogWheelClickpad.kt      | 401 ++++++++++++++
- .../RemoteDirectionalPadNavigation.kt         | 235 +++++---
+ .../ui/views/remote/XiaomiRemoteLayout.kt     | 232 +++++++
+ .../remoteNavigation/JogWheelClickpad.kt      | 401 ++++++++++++
+ .../RemoteDirectionalPadNavigation.kt         | 235 +++++--
  .../res/drawable/ic_launcher_foreground.xml   |  52 +-
  .../main/res/drawable/ic_splash_screen.xml    | 145 +----
  .../main/res/drawable/notification_icon.xml   |  41 +-
- 24 files changed, 3042 insertions(+), 583 deletions(-)
+ 25 files changed, 3172 insertions(+), 610 deletions(-)
  create mode 100644 .idea/codeStyles/Project.xml
  create mode 100644 .idea/codeStyles/codeStyleConfig.xml
  create mode 100644 app/src/main/java/com/atharok/btremote/ui/views/keyboard/ClipboardInjectorDialog.kt
@@ -182,6 +183,68 @@ index 0000000..79ee123
 +  </state>
 +</component>
 \ No newline at end of file
+diff --git a/app/src/main/java/com/atharok/btremote/common/utils/AppIcons.kt b/app/src/main/java/com/atharok/btremote/common/utils/AppIcons.kt
+index 99ed6b8..72cf1ea 100644
+--- a/app/src/main/java/com/atharok/btremote/common/utils/AppIcons.kt
++++ b/app/src/main/java/com/atharok/btremote/common/utils/AppIcons.kt
+@@ -2,6 +2,7 @@ package com.atharok.btremote.common.utils
+ 
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
++import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
+ import androidx.compose.material.icons.automirrored.rounded.Backspace
+ import androidx.compose.material.icons.automirrored.rounded.BluetoothSearching
+ import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+@@ -45,6 +46,8 @@ import androidx.compose.material.icons.rounded.KeyboardDoubleArrowUp
+ import androidx.compose.material.icons.rounded.Link
+ import androidx.compose.material.icons.rounded.LinkOff
+ import androidx.compose.material.icons.rounded.Lock
++import androidx.compose.material.icons.rounded.Menu
++import androidx.compose.material.icons.rounded.Mic
+ import androidx.compose.material.icons.rounded.MoreHoriz
+ import androidx.compose.material.icons.rounded.MoreVert
+ import androidx.compose.material.icons.rounded.Mouse
+@@ -61,6 +64,7 @@ import androidx.compose.material.icons.rounded.Remove
+ import androidx.compose.material.icons.rounded.Repeat
+ import androidx.compose.material.icons.rounded.Router
+ import androidx.compose.material.icons.rounded.ScreenshotMonitor
++import androidx.compose.material.icons.rounded.Sensors
+ import androidx.compose.material.icons.rounded.Settings
+ import androidx.compose.material.icons.rounded.SettingsRemote
+ import androidx.compose.material.icons.rounded.SkipNext
+@@ -68,7 +72,9 @@ import androidx.compose.material.icons.rounded.SkipPrevious
+ import androidx.compose.material.icons.rounded.Smartphone
+ import androidx.compose.material.icons.rounded.SpaceBar
+ import androidx.compose.material.icons.rounded.Stop
++import androidx.compose.material.icons.rounded.TouchApp
+ import androidx.compose.material.icons.rounded.Toys
++import androidx.compose.material.icons.rounded.Tv
+ import androidx.compose.material.icons.rounded.Usb
+ import androidx.compose.material.icons.rounded.Visibility
+ import androidx.compose.material.icons.rounded.Watch
+@@ -98,7 +104,7 @@ object AppIcons {
+ 
+     val RemoteControl get() = Icons.Rounded.SettingsRemote
+     val Home get() = Icons.Rounded.Home
+-    val Menu get() = Icons.AutoMirrored.Rounded.List
++    val Menu get() = Icons.Rounded.Menu
+     val Power get() = Icons.Rounded.PowerSettingsNew
+     val ClosedCaption get() = Icons.Rounded.ClosedCaption
+     val TVChannel get() = Icons.Rounded.Dialpad
+@@ -107,6 +113,13 @@ object AppIcons {
+     val Mute get() = Icons.AutoMirrored.Rounded.VolumeOff
+     val VolumeUp get() = Icons.AutoMirrored.Rounded.VolumeUp
+     val VolumeDown get() = Icons.AutoMirrored.Rounded.VolumeDown
++    val VolumePlus get() = Icons.Rounded.Add
++    val VolumeMinus get() = Icons.Rounded.Remove
++    val AppleBack get() = Icons.AutoMirrored.Rounded.ArrowBackIos
++    val Tv get() = Icons.Rounded.Tv
++    val Mic get() = Icons.Rounded.Mic
++    val Touchpad get() = Icons.Rounded.TouchApp
++    val AirMouse get() = Icons.Rounded.Sensors
+     val BrightnessUp get() = Icons.Rounded.BrightnessHigh
+     val BrightnessDown get() = Icons.Rounded.BrightnessLow
+     val PreviousTrack get() = Icons.Rounded.SkipPrevious
 diff --git a/app/src/main/java/com/atharok/btremote/data/dataStore/SettingsDataStore.kt b/app/src/main/java/com/atharok/btremote/data/dataStore/SettingsDataStore.kt
 index 4d85108..6f43e9b 100644
 --- a/app/src/main/java/com/atharok/btremote/data/dataStore/SettingsDataStore.kt
@@ -470,10 +533,10 @@ index 182ba46..bda8254 100644
          }
      }
 diff --git a/app/src/main/java/com/atharok/btremote/ui/screens/RemoteScreen.kt b/app/src/main/java/com/atharok/btremote/ui/screens/RemoteScreen.kt
-index b1cd4e6..372dc8d 100644
+index b1cd4e6..87df8ed 100644
 --- a/app/src/main/java/com/atharok/btremote/ui/screens/RemoteScreen.kt
 +++ b/app/src/main/java/com/atharok/btremote/ui/screens/RemoteScreen.kt
-@@ -4,19 +4,32 @@ import android.bluetooth.BluetoothHidDevice
+@@ -4,19 +4,33 @@ import android.bluetooth.BluetoothHidDevice
  import android.content.Context
  import android.content.res.Configuration
  import androidx.activity.compose.BackHandler
@@ -488,6 +551,7 @@ index b1cd4e6..372dc8d 100644
  import androidx.compose.foundation.layout.RowScope
 +import androidx.compose.foundation.layout.Spacer
  import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxHeight
  import androidx.compose.foundation.layout.fillMaxSize
  import androidx.compose.foundation.layout.fillMaxWidth
 +import androidx.compose.foundation.layout.height
@@ -506,7 +570,7 @@ index b1cd4e6..372dc8d 100644
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.LaunchedEffect
  import androidx.compose.runtime.getValue
-@@ -26,14 +39,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
+@@ -26,14 +40,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
  import androidx.compose.runtime.setValue
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
@@ -526,7 +590,7 @@ index b1cd4e6..372dc8d 100644
  import androidx.compose.ui.unit.toSize
  import androidx.lifecycle.compose.collectAsStateWithLifecycle
  import com.atharok.btremote.R
-@@ -64,13 +82,22 @@ import com.atharok.btremote.ui.views.mouse.MousePadLayout
+@@ -64,13 +83,22 @@ import com.atharok.btremote.ui.views.mouse.MousePadLayout
  import com.atharok.btremote.ui.views.remote.MinimalistRemoteView
  import com.atharok.btremote.ui.views.remote.MoreButtonsDialog
  import com.atharok.btremote.ui.views.remote.RemoteView
@@ -549,7 +613,7 @@ index b1cd4e6..372dc8d 100644
      MOUSE
  }
  
-@@ -91,6 +118,12 @@ fun RemoteScreen(
+@@ -91,6 +119,12 @@ fun RemoteScreen(
      // Remote
      var navigationToggle by rememberSaveable(remoteSettings.useMouseNavigationByDefault) { mutableStateOf(if(remoteSettings.useMouseNavigationByDefault) NavigationToggle.MOUSE else NavigationToggle.DIRECTION) }
  
@@ -562,7 +626,7 @@ index b1cd4e6..372dc8d 100644
      // Keyboard
      var isKeyboardVisible: Boolean by rememberSaveable { mutableStateOf(false) }
  
-@@ -111,6 +144,35 @@ fun RemoteScreen(
+@@ -111,21 +145,57 @@ fun RemoteScreen(
      StatelessRemoteScreen(
          deviceName = bluetoothDeviceHidConnectionState.deviceName,
          isLandscapeMode = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE,
@@ -598,7 +662,14 @@ index b1cd4e6..372dc8d 100644
          topBarActions = {
              TopBarActions(
                  navigateToSettings = navigateToSettings,
-@@ -125,7 +187,16 @@ fun RemoteScreen(
+                 disconnectDevice = {
+                     remoteViewModel.disconnectDevice()
+                 },
+-                navigationToggle = navigationToggle,
+-                onNavigationToggleChanged = { navigationToggle = it },
+                 useAdvancedKeyboardIntegrated = remoteSettings.useAdvancedKeyboard && remoteSettings.useAdvancedKeyboardIntegrated,
+                 isKeyboardVisible = isKeyboardVisible,
+                 onKeyboardVisibleChanged = { isKeyboardVisible = it },
                  isMoreButtonsVisible = isMoreButtonsVisible,
                  onMoreButtonsVisibleChanged = { isMoreButtonsVisible = it },
                  isHelpBottomSheetVisible = isHelpBottomSheetVisible,
@@ -616,7 +687,7 @@ index b1cd4e6..372dc8d 100644
              )
          },
          remoteLayout = {
-@@ -177,6 +248,18 @@ fun RemoteScreen(
+@@ -177,6 +247,18 @@ fun RemoteScreen(
                          onShowKeyboardChanged = { isKeyboardVisible = it }
                      )
                  }
@@ -635,7 +706,7 @@ index b1cd4e6..372dc8d 100644
                  isMoreButtonsVisible -> {
                      MoreButtonsDialog(
                          sendRemoteKeyReport = remoteViewModel.sendRemoteReport,
-@@ -195,7 +278,16 @@ fun RemoteScreen(
+@@ -195,7 +277,16 @@ fun RemoteScreen(
  private fun StatelessRemoteScreen(
      deviceName: String,
      isLandscapeMode: Boolean,
@@ -652,7 +723,7 @@ index b1cd4e6..372dc8d 100644
      remoteLayout: @Composable () -> Unit,
      navigationLayout: @Composable () -> Unit,
      overlayView: @Composable () -> Unit,
-@@ -210,6 +302,14 @@ private fun StatelessRemoteScreen(
+@@ -210,6 +301,14 @@ private fun StatelessRemoteScreen(
  
          if(isLandscapeMode) {
              RemoteLandscapeView(
@@ -667,7 +738,7 @@ index b1cd4e6..372dc8d 100644
                  remoteLayout = remoteLayout,
                  navigationLayout = navigationLayout,
                  modifier = Modifier
-@@ -218,6 +318,14 @@ private fun StatelessRemoteScreen(
+@@ -218,6 +317,14 @@ private fun StatelessRemoteScreen(
              )
          } else {
              RemotePortraitView(
@@ -682,7 +753,7 @@ index b1cd4e6..372dc8d 100644
                  remoteLayout = remoteLayout,
                  navigationLayout = navigationLayout,
                  modifier = Modifier
-@@ -233,75 +341,301 @@ private fun StatelessRemoteScreen(
+@@ -233,75 +340,358 @@ private fun StatelessRemoteScreen(
  
  @Composable
  private fun RemoteLandscapeView(
@@ -720,14 +791,13 @@ index b1cd4e6..372dc8d 100644
 -        ) {
 -            navigationLayout()
 -        }
--
++        modeSelector()
+ 
 -        Box(
 -            modifier = Modifier.align(Alignment.CenterVertically),
 -            contentAlignment = Alignment.Center
 -        ) {
 -            remoteLayout()
-+        modeSelector()
-+
 +        if (navigationToggle == NavigationToggle.DIRECTION && !isKeyboardVisible) {
 +            skinSelector()
 +            Spacer(modifier = Modifier.height(4.dp))
@@ -735,6 +805,30 @@ index b1cd4e6..372dc8d 100644
 +                when (skin) {
 +                    RemoteSkin.APPLE_TV -> appleTVLayout()
 +                    RemoteSkin.XIAOMI_MI -> xiaomiLayout()
++                    RemoteSkin.CLASSIC -> {
++                        Row(
++                            modifier = Modifier.fillMaxSize(),
++                            horizontalArrangement = Arrangement.SpaceBetween,
++                            verticalAlignment = Alignment.CenterVertically
++                        ) {
++                            Box(
++                                modifier = Modifier
++                                    .weight(1f)
++                                    .fillMaxHeight(),
++                                contentAlignment = Alignment.Center
++                            ) {
++                                remoteLayout()
++                            }
++                            Box(
++                                modifier = Modifier
++                                    .weight(1f)
++                                    .fillMaxHeight(),
++                                contentAlignment = Alignment.Center
++                            ) {
++                                navigationLayout()
++                            }
++                        }
++                    }
 +                }
 +            }
 +        } else if (navigationToggle == NavigationToggle.AIR_MOUSE && !isKeyboardVisible) {
@@ -786,7 +880,15 @@ index b1cd4e6..372dc8d 100644
          modifier = modifier,
 -        verticalArrangement = Arrangement.SpaceBetween
 +        horizontalAlignment = Alignment.CenterHorizontally
-+    ) {
+     ) {
+-        Box(
+-            modifier = Modifier
+-                .heightIn(
+-                    max = with(LocalConfiguration.current) {
+-                        if (screenHeightDp >= screenWidthDp * 1.9f) // Si la hauteur de l'appareil est suffisamment haute par rapport à sa largeur (ratio ~ 1/2)
+-                            screenWidthDp.dp // On peut se permettre de prendre pour hauteur la largeur de l'écran
+-                        else // Sinon
+-                            (screenHeightDp * 0.50).dp // On prend 50% de la hauteur de l'écran
 +        modeSelector()
 +
 +        if (navigationToggle == NavigationToggle.DIRECTION && !isKeyboardVisible) {
@@ -796,6 +898,33 @@ index b1cd4e6..372dc8d 100644
 +                when (skin) {
 +                    RemoteSkin.APPLE_TV -> appleTVLayout()
 +                    RemoteSkin.XIAOMI_MI -> xiaomiLayout()
++                    RemoteSkin.CLASSIC -> {
++                        Column(
++                            modifier = Modifier.fillMaxSize(),
++                            verticalArrangement = Arrangement.SpaceBetween,
++                            horizontalAlignment = Alignment.CenterHorizontally
++                        ) {
++                            Box(
++                                modifier = Modifier
++                                    .weight(1f)
++                                    .fillMaxWidth(),
++                                contentAlignment = Alignment.Center
++                            ) {
++                                remoteLayout()
++                            }
++                            Box(
++                                modifier = Modifier
++                                    .weight(1.1f)
++                                    .fillMaxWidth()
++                                    .padding(bottom = 12.dp),
++                                contentAlignment = Alignment.Center
++                            ) {
++                                navigationLayout()
++                            }
++                        }
+                     }
+-                )
+-                .align(Alignment.CenterHorizontally),
 +                }
 +            }
 +        } else if (navigationToggle == NavigationToggle.AIR_MOUSE && !isKeyboardVisible) {
@@ -847,19 +976,9 @@ index b1cd4e6..372dc8d 100644
 +            ),
 +        shape = RoundedCornerShape(20.dp),
 +        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-     ) {
--        Box(
++    ) {
 +        Row(
-             modifier = Modifier
--                .heightIn(
--                    max = with(LocalConfiguration.current) {
--                        if (screenHeightDp >= screenWidthDp * 1.9f) // Si la hauteur de l'appareil est suffisamment haute par rapport à sa largeur (ratio ~ 1/2)
--                            screenWidthDp.dp // On peut se permettre de prendre pour hauteur la largeur de l'écran
--                        else // Sinon
--                            (screenHeightDp * 0.50).dp // On prend 50% de la hauteur de l'écran
--                    }
--                )
--                .align(Alignment.CenterHorizontally),
++            modifier = Modifier
 +                .fillMaxWidth()
 +                .padding(3.dp),
 +            horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -867,17 +986,25 @@ index b1cd4e6..372dc8d 100644
 -            remoteLayout()
 +            ModeSegmentedTab(
 +                selected = selectedSkin == RemoteSkin.APPLE_TV,
-+                icon = AppIcons.RemoteControl,
-+                label = " APPLE TV",
++                icon = AppIcons.Tv,
++                label = "Apple TV",
 +                onClick = { onSkinSelected(RemoteSkin.APPLE_TV) },
 +                modifier = Modifier.weight(1f)
 +            )
 +
 +            ModeSegmentedTab(
 +                selected = selectedSkin == RemoteSkin.XIAOMI_MI,
-+                icon = AppIcons.Controller,
-+                label = "🩵 小米极简",
++                icon = AppIcons.RemoteControl,
++                label = "小米遥控",
 +                onClick = { onSkinSelected(RemoteSkin.XIAOMI_MI) },
++                modifier = Modifier.weight(1f)
++            )
++
++            ModeSegmentedTab(
++                selected = selectedSkin == RemoteSkin.CLASSIC,
++                icon = AppIcons.TVChannel,
++                label = "经典全能",
++                onClick = { onSkinSelected(RemoteSkin.CLASSIC) },
 +                modifier = Modifier.weight(1f)
 +            )
          }
@@ -923,10 +1050,10 @@ index b1cd4e6..372dc8d 100644
 +                .padding(3.dp),
 +            horizontalArrangement = Arrangement.spacedBy(3.dp)
 +        ) {
-+            // Tab 1: Remote D-Pad
++            // Tab 1: Remote
 +            ModeSegmentedTab(
 +                selected = isDirectionActive,
-+                icon = AppIcons.Controller,
++                icon = AppIcons.RemoteControl,
 +                label = "遥控",
 +                onClick = {
 +                    onNavigationToggleChanged(NavigationToggle.DIRECTION)
@@ -938,7 +1065,7 @@ index b1cd4e6..372dc8d 100644
 +            // Tab 2: Air Mouse
 +            ModeSegmentedTab(
 +                selected = isAirMouseActive,
-+                icon = Icons.Rounded.Navigation,
++                icon = AppIcons.AirMouse,
 +                label = "飞鼠",
 +                onClick = {
 +                    onNavigationToggleChanged(NavigationToggle.AIR_MOUSE)
@@ -950,7 +1077,7 @@ index b1cd4e6..372dc8d 100644
 +            // Tab 3: Trackpad
 +            ModeSegmentedTab(
 +                selected = isMouseActive,
-+                icon = AppIcons.Mouse,
++                icon = AppIcons.Touchpad,
 +                label = "触控",
 +                onClick = {
 +                    onNavigationToggleChanged(NavigationToggle.MOUSE)
@@ -1029,7 +1156,7 @@ index b1cd4e6..372dc8d 100644
          }
      }
  }
-@@ -392,6 +726,13 @@ private fun NavigationLayout(
+@@ -392,6 +782,13 @@ private fun NavigationLayout(
                  )
              }
  
@@ -1043,7 +1170,15 @@ index b1cd4e6..372dc8d 100644
              NavigationToggle.MOUSE -> {
                  MousePadLayout(
                      mouseSpeed = remoteSettings.mouseSpeed,
-@@ -478,7 +819,8 @@ private fun TopBarActions(
+@@ -470,39 +867,21 @@ private fun KeyboardModalBottomSheet(
+ private fun TopBarActions(
+     navigateToSettings: () -> Unit,
+     disconnectDevice: () -> Unit,
+-    navigationToggle: NavigationToggle,
+-    onNavigationToggleChanged: (NavigationToggle) -> Unit,
+     useAdvancedKeyboardIntegrated: Boolean,
+     isKeyboardVisible: Boolean,
+     onKeyboardVisibleChanged: (Boolean) -> Unit,
      isMoreButtonsVisible: Boolean,
      onMoreButtonsVisibleChanged: (Boolean) -> Unit,
      isHelpBottomSheetVisible: Boolean,
@@ -1051,40 +1186,39 @@ index b1cd4e6..372dc8d 100644
 +    onHelpBottomSheetVisibleChanged: (Boolean) -> Unit,
 +    onClipboardDialogVisible: () -> Unit
  ) {
-     FadeAnimatedContent(targetState = navigationToggle) {
-         when (it) {
-@@ -493,6 +835,16 @@ private fun TopBarActions(
-             }
- 
-             NavigationToggle.DIRECTION -> {
-+                BasicIconButton(
-+                    onClick = {
-+                        onNavigationToggleChanged(NavigationToggle.AIR_MOUSE)
-+                    },
-+                    icon = Icons.Rounded.Navigation,
-+                    contentDescription = "飞鼠",
-+                )
-+            }
-+
-+            NavigationToggle.AIR_MOUSE -> {
-                 BasicIconButton(
-                     onClick = {
-                         onNavigationToggleChanged(NavigationToggle.MOUSE)
-@@ -504,6 +856,13 @@ private fun TopBarActions(
-         }
-     }
- 
+-    FadeAnimatedContent(targetState = navigationToggle) {
+-        when (it) {
+-            NavigationToggle.MOUSE -> {
+-                BasicIconButton(
+-                    onClick = {
+-                        onNavigationToggleChanged(NavigationToggle.DIRECTION)
+-                    },
+-                    icon = AppIcons.Controller,
+-                    contentDescription = stringResource(id = R.string.direction_arrows),
+-                )
+-            }
+-
+-            NavigationToggle.DIRECTION -> {
+-                BasicIconButton(
+-                    onClick = {
+-                        onNavigationToggleChanged(NavigationToggle.MOUSE)
+-                    },
+-                    icon = AppIcons.Mouse,
+-                    contentDescription = stringResource(id = R.string.mouse),
+-                )
+-            }
+-        }
+-    }
 +    // Clipboard Text Injector Quick Button
 +    BasicIconButton(
 +        onClick = onClipboardDialogVisible,
 +        icon = Icons.Rounded.ContentPaste,
 +        contentDescription = "剪贴板注入"
 +    )
-+
+ 
      if(useAdvancedKeyboardIntegrated) {
          FadeAnimatedContent(targetState = isKeyboardVisible) {
-             when (it) {
-@@ -537,6 +896,16 @@ private fun TopBarActions(
+@@ -537,6 +916,16 @@ private fun TopBarActions(
  
      MoreOverflowMenu { closeDropdownMenu: () -> Unit ->
  
@@ -1101,7 +1235,7 @@ index b1cd4e6..372dc8d 100644
          // More Buttons
          BasicDropdownMenuItem(
              text = stringResource(id = R.string.more_buttons),
-@@ -592,30 +961,40 @@ private fun PhysicalVolumeButtonsHandler(
+@@ -592,30 +981,40 @@ private fun PhysicalVolumeButtonsHandler(
      downAction: PhysicalVolumeButtonAction,
      remoteViewModel: RemoteViewModel
  ) {
@@ -1809,10 +1943,10 @@ index 0000000..243c364
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/mouse/AirMouseView.kt b/app/src/main/java/com/atharok/btremote/ui/views/mouse/AirMouseView.kt
 new file mode 100644
-index 0000000..67ec5c4
+index 0000000..64df568
 --- /dev/null
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/mouse/AirMouseView.kt
-@@ -0,0 +1,490 @@
+@@ -0,0 +1,503 @@
 +package com.atharok.btremote.ui.views.mouse
 +
 +import android.view.Surface
@@ -1844,7 +1978,9 @@ index 0000000..67ec5c4
 +import androidx.compose.material.icons.rounded.CenterFocusStrong
 +import androidx.compose.material.icons.rounded.Lock
 +import androidx.compose.material.icons.rounded.LockOpen
-+import androidx.compose.material.icons.rounded.Navigation
++import androidx.compose.material.icons.rounded.Menu
++import androidx.compose.material.icons.rounded.Mouse
++import androidx.compose.material.icons.rounded.Sensors
 +import androidx.compose.material.icons.rounded.TouchApp
 +import androidx.compose.material.icons.rounded.UnfoldMore
 +import androidx.compose.material3.ButtonDefaults
@@ -2161,9 +2297,9 @@ index 0000000..67ec5c4
 +                }
 +        ) {
 +            Icon(
-+                imageVector = Icons.Rounded.Navigation,
++                imageVector = Icons.Rounded.Sensors,
 +                contentDescription = null,
-+                modifier = Modifier.size(20.dp)
++                modifier = Modifier.size(22.dp)
 +            )
 +            Spacer(modifier = Modifier.width(8.dp))
 +            Text(
@@ -2185,6 +2321,7 @@ index 0000000..67ec5c4
 +        ) {
 +            // Left Mouse Button
 +            AirMouseButton(
++                icon = Icons.Rounded.TouchApp,
 +                label = "左键 (Click)",
 +                onDown = {
 +                    sendMouseInput(MouseAction.MOUSE_CLICK_LEFT, 0f, 0f, 0f)
@@ -2237,6 +2374,7 @@ index 0000000..67ec5c4
 +
 +            // Right Mouse Button
 +            AirMouseButton(
++                icon = Icons.Rounded.Menu,
 +                label = "右键 (Menu)",
 +                onDown = {
 +                    sendMouseInput(MouseAction.MOUSE_CLICK_RIGHT, 0f, 0f, 0f)
@@ -2255,6 +2393,7 @@ index 0000000..67ec5c4
 +
 +@Composable
 +private fun AirMouseButton(
++    icon: androidx.compose.ui.graphics.vector.ImageVector,
 +    label: String,
 +    onDown: () -> Unit,
 +    onUp: () -> Unit,
@@ -2290,13 +2429,21 @@ index 0000000..67ec5c4
 +        shape = RoundedCornerShape(18.dp),
 +        color = if (isPressed) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
 +    ) {
-+        Box(
++        Row(
 +            modifier = Modifier.fillMaxSize(),
-+            contentAlignment = Alignment.Center
++            horizontalArrangement = Arrangement.Center,
++            verticalAlignment = Alignment.CenterVertically
 +        ) {
++            Icon(
++                imageVector = icon,
++                contentDescription = null,
++                tint = if (isPressed) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
++                modifier = Modifier.size(18.dp)
++            )
++            Spacer(modifier = Modifier.width(6.dp))
 +            Text(
 +                text = label,
-+                fontSize = 14.sp,
++                fontSize = 13.sp,
 +                fontWeight = FontWeight.Bold,
 +                color = if (isPressed) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
 +            )
@@ -2853,10 +3000,10 @@ index a36997a..73b0b98 100644
 +private fun getScrollDurationBetweenRepeats(speed: Float): Long = speed.takeIf { it > 0f }?.let { (100f / it).toLong().coerceIn(16L, 200L) } ?: 100L
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/remote/AppleTVRemoteLayout.kt b/app/src/main/java/com/atharok/btremote/ui/views/remote/AppleTVRemoteLayout.kt
 new file mode 100644
-index 0000000..63f35f7
+index 0000000..5e0aa7d
 --- /dev/null
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/remote/AppleTVRemoteLayout.kt
-@@ -0,0 +1,243 @@
+@@ -0,0 +1,281 @@
 +package com.atharok.btremote.ui.views.remote
 +
 +import androidx.compose.foundation.BorderStroke
@@ -2877,7 +3024,6 @@ index 0000000..63f35f7
 +import androidx.compose.foundation.shape.CircleShape
 +import androidx.compose.foundation.shape.RoundedCornerShape
 +import androidx.compose.foundation.verticalScroll
-+import androidx.compose.material3.Icon
 +import androidx.compose.material3.Text
 +import androidx.compose.runtime.Composable
 +import androidx.compose.ui.Alignment
@@ -2886,12 +3032,15 @@ index 0000000..63f35f7
 +import androidx.compose.ui.draw.shadow
 +import androidx.compose.ui.graphics.Brush
 +import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.res.stringResource
 +import androidx.compose.ui.text.font.FontWeight
 +import androidx.compose.ui.unit.dp
 +import androidx.compose.ui.unit.sp
++import com.atharok.btremote.R
 +import com.atharok.btremote.common.utils.AppIcons
++import com.atharok.btremote.common.utils.REMOTE_INPUT_NONE
 +import com.atharok.btremote.domain.entities.remoteInput.RemoteButtonProperties
-+import com.atharok.btremote.ui.components.customButtons.RemoteIconSurfaceButton
++import com.atharok.btremote.ui.components.customButtons.IconSurfaceButton
 +import com.atharok.btremote.ui.views.remoteNavigation.JogWheelClickpad
 +
 +@Composable
@@ -2906,12 +3055,11 @@ index 0000000..63f35f7
 +    // Apple TV Anodized Aluminum Silver Colors
 +    val chassisBg = Brush.verticalGradient(
 +        colors = listOf(
-+            Color(0xFFE2E6EC),
-+            Color(0xFFD2D8E2),
-+            Color(0xFFC0C7D3)
++            Color(0xFFE6EBF2),
++            Color(0xFFD6DCE6),
++            Color(0xFFC4CCD8)
 +        )
 +    )
-+    val buttonBg = Color(0xFF26282E)
 +    val buttonTint = Color(0xFFE2E8F0)
 +
 +    Box(
@@ -2950,11 +3098,14 @@ index 0000000..63f35f7
 +                )
 +
 +                // Power button
-+                RemoteIconSurfaceButton(
-+                    properties = RemoteButtonProperties.PowerButton,
-+                    sendKeyReport = sendRemoteKeyReport,
++                IconSurfaceButton(
++                    image = AppIcons.Power,
++                    contentDescription = stringResource(id = R.string.power),
++                    touchDown = { sendRemoteKeyReport(RemoteButtonProperties.PowerButton.input) },
++                    touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                    modifier = Modifier.size(36.dp),
-+                    shape = CircleShape
++                    shape = CircleShape,
++                    iconTint = buttonTint
 +                )
 +            }
 +
@@ -2971,7 +3122,7 @@ index 0000000..63f35f7
 +
 +            Spacer(modifier = Modifier.height(24.dp))
 +
-+            // Lower Section: 2x2 Function Grid + Vertical Capsule Volume Rocker
++            // Lower Section: 2x2 Function Grid + Vertical Capsule Volume Rocker (+ / -)
 +            Row(
 +                modifier = Modifier.fillMaxWidth(),
 +                horizontalArrangement = Arrangement.SpaceBetween,
@@ -2982,78 +3133,103 @@ index 0000000..63f35f7
 +                    modifier = Modifier.weight(1.3f),
 +                    verticalArrangement = Arrangement.spacedBy(16.dp)
 +                ) {
-+                    // Row 1: Back & Home
++                    // Row 1: Back (<) & TV (📺 / Home)
 +                    Row(
 +                        modifier = Modifier.fillMaxWidth(),
 +                        horizontalArrangement = Arrangement.spacedBy(14.dp)
 +                    ) {
-+                        RemoteIconSurfaceButton(
-+                            properties = RemoteButtonProperties.BackButton,
-+                            sendKeyReport = sendRemoteKeyReport,
++                        // Apple Back (<)
++                        IconSurfaceButton(
++                            image = AppIcons.AppleBack,
++                            contentDescription = stringResource(id = R.string.back),
++                            touchDown = { sendRemoteKeyReport(RemoteButtonProperties.BackButton.input) },
++                            touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                            modifier = Modifier.size(52.dp),
-+                            shape = CircleShape
++                            shape = CircleShape,
++                            iconTint = buttonTint
 +                        )
 +
-+                        RemoteIconSurfaceButton(
-+                            properties = RemoteButtonProperties.HomeButton,
-+                            sendKeyReport = sendRemoteKeyReport,
++                        // TV / Control Center (📺)
++                        IconSurfaceButton(
++                            image = AppIcons.Tv,
++                            contentDescription = stringResource(id = R.string.home),
++                            touchDown = { sendRemoteKeyReport(RemoteButtonProperties.HomeButton.input) },
++                            touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                            modifier = Modifier.size(52.dp),
-+                            shape = CircleShape
++                            shape = CircleShape,
++                            iconTint = buttonTint
 +                        )
 +                    }
 +
-+                    // Row 2: Play/Pause & Mute
++                    // Row 2: Play/Pause (▶‖) & Mute (🔇)
 +                    Row(
 +                        modifier = Modifier.fillMaxWidth(),
 +                        horizontalArrangement = Arrangement.spacedBy(14.dp)
 +                    ) {
-+                        RemoteIconSurfaceButton(
-+                            properties = RemoteButtonProperties.PlayPauseButton,
-+                            sendKeyReport = sendRemoteKeyReport,
++                        // Play/Pause
++                        IconSurfaceButton(
++                            image = AppIcons.PlayPause,
++                            contentDescription = stringResource(id = R.string.play_pause),
++                            touchDown = { sendRemoteKeyReport(RemoteButtonProperties.PlayPauseButton.input) },
++                            touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                            modifier = Modifier.size(52.dp),
-+                            shape = CircleShape
++                            shape = CircleShape,
++                            iconTint = buttonTint
 +                        )
 +
-+                        RemoteIconSurfaceButton(
-+                            properties = RemoteButtonProperties.VolumeMuteButton,
-+                            sendKeyReport = sendRemoteKeyReport,
++                        // Mute
++                        IconSurfaceButton(
++                            image = AppIcons.Mute,
++                            contentDescription = stringResource(id = R.string.mute),
++                            touchDown = { sendRemoteKeyReport(RemoteButtonProperties.VolumeMuteButton.input) },
++                            touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                            modifier = Modifier.size(52.dp),
-+                            shape = CircleShape
++                            shape = CircleShape,
++                            iconTint = buttonTint
 +                        )
 +                    }
 +                }
 +
 +                Spacer(modifier = Modifier.width(16.dp))
 +
-+                // Vertical Capsule Volume Rocker
++                // Vertical Capsule Volume Rocker (+ / -)
 +                VerticalVolumeRocker(
 +                    sendRemoteKeyReport = sendRemoteKeyReport,
++                    buttonTint = buttonTint,
 +                    modifier = Modifier
 +                        .width(52.dp)
 +                        .height(120.dp)
 +                )
 +            }
 +
-+            Spacer(modifier = Modifier.height(16.dp))
++            Spacer(modifier = Modifier.height(20.dp))
 +
-+            // Bottom Extra Utilities: Menu & Closed Captions
++            // Bottom Extra Utilities: Siri / Mic & Extra Menu
 +            Row(
 +                modifier = Modifier.fillMaxWidth(),
 +                horizontalArrangement = Arrangement.SpaceEvenly,
 +                verticalAlignment = Alignment.CenterVertically
 +            ) {
-+                RemoteIconSurfaceButton(
-+                    properties = RemoteButtonProperties.MenuButton,
-+                    sendKeyReport = sendRemoteKeyReport,
++                // Siri / Voice Mic
++                IconSurfaceButton(
++                    image = AppIcons.Mic,
++                    contentDescription = "Siri 语音",
++                    touchDown = { sendRemoteKeyReport(RemoteButtonProperties.MenuButton.input) },
++                    touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                    modifier = Modifier.size(46.dp),
-+                    shape = CircleShape
++                    shape = CircleShape,
++                    iconTint = buttonTint
 +                )
 +
-+                RemoteIconSurfaceButton(
-+                    properties = RemoteButtonProperties.ClosedCaptionsButton,
-+                    sendKeyReport = sendRemoteKeyReport,
++                // Subtitle / Closed Caption
++                IconSurfaceButton(
++                    image = AppIcons.ClosedCaption,
++                    contentDescription = stringResource(id = R.string.closed_captions),
++                    touchDown = { sendRemoteKeyReport(RemoteButtonProperties.ClosedCaptionsButton.input) },
++                    touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                    modifier = Modifier.size(46.dp),
-+                    shape = CircleShape
++                    shape = CircleShape,
++                    iconTint = buttonTint
 +                )
 +            }
 +        }
@@ -3063,6 +3239,7 @@ index 0000000..63f35f7
 +@Composable
 +private fun VerticalVolumeRocker(
 +    sendRemoteKeyReport: (ByteArray) -> Unit,
++    buttonTint: Color,
 +    modifier: Modifier = Modifier
 +) {
 +    Column(
@@ -3074,13 +3251,17 @@ index 0000000..63f35f7
 +        horizontalAlignment = Alignment.CenterHorizontally,
 +        verticalArrangement = Arrangement.SpaceBetween
 +    ) {
-+        RemoteIconSurfaceButton(
-+            properties = RemoteButtonProperties.VolumeUpButton,
-+            sendKeyReport = sendRemoteKeyReport,
++        // Volume Up (+)
++        IconSurfaceButton(
++            image = AppIcons.VolumePlus,
++            contentDescription = stringResource(id = R.string.volume_up),
++            touchDown = { sendRemoteKeyReport(RemoteButtonProperties.VolumeUpButton.input) },
++            touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +            modifier = Modifier
 +                .fillMaxWidth()
 +                .weight(1f),
-+            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
++            shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),
++            iconTint = buttonTint
 +        )
 +
 +        Box(
@@ -3090,13 +3271,17 @@ index 0000000..63f35f7
 +                .background(Color.White.copy(alpha = 0.15f))
 +        )
 +
-+        RemoteIconSurfaceButton(
-+            properties = RemoteButtonProperties.VolumeDownButton,
-+            sendKeyReport = sendRemoteKeyReport,
++        // Volume Down (-)
++        IconSurfaceButton(
++            image = AppIcons.VolumeMinus,
++            contentDescription = stringResource(id = R.string.volume_down),
++            touchDown = { sendRemoteKeyReport(RemoteButtonProperties.VolumeDownButton.input) },
++            touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +            modifier = Modifier
 +                .fillMaxWidth()
 +                .weight(1f),
-+            shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp)
++            shape = RoundedCornerShape(bottomStart = 26.dp, bottomEnd = 26.dp),
++            iconTint = buttonTint
 +        )
 +    }
 +}
@@ -3235,15 +3420,16 @@ index 045a99c..f977264 100644
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/remote/RemoteSkin.kt b/app/src/main/java/com/atharok/btremote/ui/views/remote/RemoteSkin.kt
 new file mode 100644
-index 0000000..00ef027
+index 0000000..47b59dc
 --- /dev/null
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/remote/RemoteSkin.kt
-@@ -0,0 +1,12 @@
+@@ -0,0 +1,13 @@
 +package com.atharok.btremote.ui.views.remote
 +
-+enum class RemoteSkin {
-+    APPLE_TV,
-+    XIAOMI_MI
++enum class RemoteSkin(val title: String) {
++    APPLE_TV("Apple TV"),
++    XIAOMI_MI("小米遥控"),
++    CLASSIC("经典全功能")
 +}
 +
 +enum class JogWheelMode(val title: String) {
@@ -3374,10 +3560,10 @@ index d57c23d..220057c 100644
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/remote/XiaomiRemoteLayout.kt b/app/src/main/java/com/atharok/btremote/ui/views/remote/XiaomiRemoteLayout.kt
 new file mode 100644
-index 0000000..c1d8639
+index 0000000..4ce1b98
 --- /dev/null
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/remote/XiaomiRemoteLayout.kt
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,232 @@
 +package com.atharok.btremote.ui.views.remote
 +
 +import androidx.compose.foundation.BorderStroke
@@ -3406,11 +3592,15 @@ index 0000000..c1d8639
 +import androidx.compose.ui.draw.shadow
 +import androidx.compose.ui.graphics.Brush
 +import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.res.stringResource
 +import androidx.compose.ui.text.font.FontWeight
 +import androidx.compose.ui.unit.dp
 +import androidx.compose.ui.unit.sp
++import com.atharok.btremote.R
++import com.atharok.btremote.common.utils.AppIcons
++import com.atharok.btremote.common.utils.REMOTE_INPUT_NONE
 +import com.atharok.btremote.domain.entities.remoteInput.RemoteButtonProperties
-+import com.atharok.btremote.ui.components.customButtons.RemoteIconSurfaceButton
++import com.atharok.btremote.ui.components.customButtons.IconSurfaceButton
 +import com.atharok.btremote.ui.views.remoteNavigation.JogWheelClickpad
 +
 +@Composable
@@ -3422,14 +3612,15 @@ index 0000000..c1d8639
 +) {
 +    val scrollState = rememberScrollState()
 +
-+    // Xiaomi Matte Obsidian Black Colors
++    // Xiaomi Obsidian Black Chassis Colors
 +    val chassisBg = Brush.verticalGradient(
 +        colors = listOf(
-+            Color(0xFF181A20),
-+            Color(0xFF141519),
++            Color(0xFF1E2127),
++            Color(0xFF16181D),
 +            Color(0xFF101114)
 +        )
 +    )
++    val buttonTint = Color(0xFFF1F5F9)
 +
 +    Box(
 +        modifier = modifier
@@ -3459,11 +3650,14 @@ index 0000000..c1d8639
 +                verticalAlignment = Alignment.CenterVertically
 +            ) {
 +                // Red Power Button
-+                RemoteIconSurfaceButton(
-+                    properties = RemoteButtonProperties.PowerButton,
-+                    sendKeyReport = sendRemoteKeyReport,
++                IconSurfaceButton(
++                    image = AppIcons.Power,
++                    contentDescription = stringResource(id = R.string.power),
++                    touchDown = { sendRemoteKeyReport(RemoteButtonProperties.PowerButton.input) },
++                    touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                    modifier = Modifier.size(36.dp),
-+                    shape = CircleShape
++                    shape = CircleShape,
++                    iconTint = Color(0xFFFF4D4D)
 +                )
 +
 +                // IR/Bluetooth Signal Dot
@@ -3486,33 +3680,58 @@ index 0000000..c1d8639
 +                isXiaomiStyle = true
 +            )
 +
-+            Spacer(modifier = Modifier.height(26.dp))
++            Spacer(modifier = Modifier.height(20.dp))
 +
-+            // Xiaomi Iconic 3 Navigation Keys Row: [Back]  [Home]  [Menu]
++            // Xiaomi Voice / Mic Button
++            IconSurfaceButton(
++                image = AppIcons.Mic,
++                contentDescription = "语音助手",
++                touchDown = { sendRemoteKeyReport(RemoteButtonProperties.MenuButton.input) },
++                touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
++                modifier = Modifier.size(46.dp),
++                shape = CircleShape,
++                iconTint = Color(0xFFFF6900)
++            )
++
++            Spacer(modifier = Modifier.height(18.dp))
++
++            // Xiaomi Iconic 3 Navigation Keys Row: [Back ←]  [Home ⌂]  [Menu ≡]
 +            Row(
 +                modifier = Modifier.fillMaxWidth(),
 +                horizontalArrangement = Arrangement.SpaceEvenly,
 +                verticalAlignment = Alignment.CenterVertically
 +            ) {
-+                RemoteIconSurfaceButton(
-+                    properties = RemoteButtonProperties.BackButton,
-+                    sendKeyReport = sendRemoteKeyReport,
++                // Back (←)
++                IconSurfaceButton(
++                    image = AppIcons.Back,
++                    contentDescription = stringResource(id = R.string.back),
++                    touchDown = { sendRemoteKeyReport(RemoteButtonProperties.BackButton.input) },
++                    touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                    modifier = Modifier.size(50.dp),
-+                    shape = CircleShape
++                    shape = CircleShape,
++                    iconTint = buttonTint
 +                )
 +
-+                RemoteIconSurfaceButton(
-+                    properties = RemoteButtonProperties.HomeButton,
-+                    sendKeyReport = sendRemoteKeyReport,
++                // Home (⌂)
++                IconSurfaceButton(
++                    image = AppIcons.Home,
++                    contentDescription = stringResource(id = R.string.home),
++                    touchDown = { sendRemoteKeyReport(RemoteButtonProperties.HomeButton.input) },
++                    touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                    modifier = Modifier.size(50.dp),
-+                    shape = CircleShape
++                    shape = CircleShape,
++                    iconTint = buttonTint
 +                )
 +
-+                RemoteIconSurfaceButton(
-+                    properties = RemoteButtonProperties.MenuButton,
-+                    sendKeyReport = sendRemoteKeyReport,
++                // Menu (≡)
++                IconSurfaceButton(
++                    image = AppIcons.Menu,
++                    contentDescription = stringResource(id = R.string.menu),
++                    touchDown = { sendRemoteKeyReport(RemoteButtonProperties.MenuButton.input) },
++                    touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                    modifier = Modifier.size(50.dp),
-+                    shape = CircleShape
++                    shape = CircleShape,
++                    iconTint = buttonTint
 +                )
 +            }
 +
@@ -3530,13 +3749,17 @@ index 0000000..c1d8639
 +                horizontalArrangement = Arrangement.SpaceBetween,
 +                verticalAlignment = Alignment.CenterVertically
 +            ) {
-+                RemoteIconSurfaceButton(
-+                    properties = RemoteButtonProperties.VolumeDownButton,
-+                    sendKeyReport = sendRemoteKeyReport,
++                // Volume Minus (-)
++                IconSurfaceButton(
++                    image = AppIcons.VolumeMinus,
++                    contentDescription = stringResource(id = R.string.volume_down),
++                    touchDown = { sendRemoteKeyReport(RemoteButtonProperties.VolumeDownButton.input) },
++                    touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                    modifier = Modifier
 +                        .weight(1f)
 +                        .height(46.dp),
-+                    shape = RoundedCornerShape(topStart = 23.dp, bottomStart = 23.dp)
++                    shape = RoundedCornerShape(topStart = 23.dp, bottomStart = 23.dp),
++                    iconTint = buttonTint
 +                )
 +
 +                Box(
@@ -3546,40 +3769,21 @@ index 0000000..c1d8639
 +                        .background(Color.White.copy(alpha = 0.15f))
 +                )
 +
-+                RemoteIconSurfaceButton(
-+                    properties = RemoteButtonProperties.VolumeUpButton,
-+                    sendKeyReport = sendRemoteKeyReport,
++                // Volume Plus (+)
++                IconSurfaceButton(
++                    image = AppIcons.VolumePlus,
++                    contentDescription = stringResource(id = R.string.volume_up),
++                    touchDown = { sendRemoteKeyReport(RemoteButtonProperties.VolumeUpButton.input) },
++                    touchUp = { sendRemoteKeyReport(REMOTE_INPUT_NONE) },
 +                    modifier = Modifier
 +                        .weight(1f)
 +                        .height(46.dp),
-+                    shape = RoundedCornerShape(topEnd = 23.dp, bottomEnd = 23.dp)
++                    shape = RoundedCornerShape(topEnd = 23.dp, bottomEnd = 23.dp),
++                    iconTint = buttonTint
 +                )
 +            }
 +
-+            Spacer(modifier = Modifier.height(20.dp))
-+
-+            // Extra Utility Row: Play/Pause & Mute
-+            Row(
-+                modifier = Modifier.fillMaxWidth(),
-+                horizontalArrangement = Arrangement.SpaceEvenly,
-+                verticalAlignment = Alignment.CenterVertically
-+            ) {
-+                RemoteIconSurfaceButton(
-+                    properties = RemoteButtonProperties.PlayPauseButton,
-+                    sendKeyReport = sendRemoteKeyReport,
-+                    modifier = Modifier.size(46.dp),
-+                    shape = CircleShape
-+                )
-+
-+                RemoteIconSurfaceButton(
-+                    properties = RemoteButtonProperties.VolumeMuteButton,
-+                    sendKeyReport = sendRemoteKeyReport,
-+                    modifier = Modifier.size(46.dp),
-+                    shape = CircleShape
-+                )
-+            }
-+
-+            Spacer(modifier = Modifier.height(20.dp))
++            Spacer(modifier = Modifier.height(28.dp))
 +
 +            // Xiaomi Classic MI Logo
 +            Text(
