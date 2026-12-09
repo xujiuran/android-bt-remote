@@ -1,4 +1,4 @@
-From 89d50e9bd2ef68311014be056ebde23485ff5593 Mon Sep 17 00:00:00 2001
+From 2f9e4efd9f2a5812349583fff33a89b7b6ede180 Mon Sep 17 00:00:00 2001
 From: xuchaojie <chaojie.xu@visionacademy.cn>
 Date: Tue, 3 Nov 2026 17:32:59 +0800
 Subject: [PATCH] Modernize UI: Apple TV and Xiaomi physical skins, Jog-Wheel
@@ -11,27 +11,27 @@ Subject: [PATCH] Modernize UI: Apple TV and Xiaomi physical skins, Jog-Wheel
  .../atharok/btremote/common/utils/AppIcons.kt |  15 +-
  .../data/dataStore/SettingsDataStore.kt       |   2 +-
  .../services/BluetoothHidService.kt           |  13 +-
- .../components/customButtons/BasicButton.kt   |  26 +-
+ .../components/customButtons/BasicButton.kt   | 126 ++--
  .../ui/components/customButtons/HoldButton.kt |  32 +-
  .../ui/screens/DevicesSelectionScreen.kt      |  41 +-
  .../btremote/ui/screens/RemoteScreen.kt       | 591 +++++++++++++++---
  .../com/atharok/btremote/ui/theme/Color.kt    |  86 +--
  .../btremote/ui/views/DeviceItemView.kt       | 219 +++++--
  .../views/keyboard/ClipboardInjectorDialog.kt | 228 +++++++
- .../btremote/ui/views/mouse/AirMouseView.kt   | 503 +++++++++++++++
+ .../btremote/ui/views/mouse/AirMouseView.kt   | 575 +++++++++++++++++
  .../btremote/ui/views/mouse/MousePad.kt       | 111 +++-
- .../btremote/ui/views/mouse/MousePadLayout.kt | 219 +++++--
+ .../btremote/ui/views/mouse/MousePadLayout.kt | 223 +++++--
  .../ui/views/remote/AppleTVRemoteLayout.kt    | 281 +++++++++
  .../views/remote/MultimediaButtonsLayout.kt   |  92 ++-
  .../btremote/ui/views/remote/RemoteSkin.kt    |  13 +
  .../ui/views/remote/VerticalButtonsLayout.kt  |  76 ++-
  .../ui/views/remote/XiaomiRemoteLayout.kt     | 232 +++++++
- .../remoteNavigation/JogWheelClickpad.kt      | 401 ++++++++++++
+ .../remoteNavigation/JogWheelClickpad.kt      | 467 ++++++++++++++
  .../RemoteDirectionalPadNavigation.kt         | 235 +++++--
  .../res/drawable/ic_launcher_foreground.xml   |  52 +-
  .../main/res/drawable/ic_splash_screen.xml    | 145 +----
  .../main/res/drawable/notification_icon.xml   |  41 +-
- 25 files changed, 3172 insertions(+), 610 deletions(-)
+ 25 files changed, 3375 insertions(+), 649 deletions(-)
  create mode 100644 .idea/codeStyles/Project.xml
  create mode 100644 .idea/codeStyles/codeStyleConfig.xml
  create mode 100644 app/src/main/java/com/atharok/btremote/ui/views/keyboard/ClipboardInjectorDialog.kt
@@ -291,68 +291,169 @@ index 7649c06..8f5e720 100644
          }.build()
  
 diff --git a/app/src/main/java/com/atharok/btremote/ui/components/customButtons/BasicButton.kt b/app/src/main/java/com/atharok/btremote/ui/components/customButtons/BasicButton.kt
-index 5c1d732..8651b47 100644
+index 5c1d732..473c6b1 100644
 --- a/app/src/main/java/com/atharok/btremote/ui/components/customButtons/BasicButton.kt
 +++ b/app/src/main/java/com/atharok/btremote/ui/components/customButtons/BasicButton.kt
-@@ -1,13 +1,18 @@
+@@ -1,77 +1,115 @@
  package com.atharok.btremote.ui.components.customButtons
  
+-import androidx.compose.foundation.LocalIndication
+-import androidx.compose.foundation.clickable
+-import androidx.compose.foundation.interaction.MutableInteractionSource
+-import androidx.compose.foundation.interaction.PressInteraction
 +import androidx.compose.animation.core.Spring
 +import androidx.compose.animation.core.animateFloatAsState
 +import androidx.compose.animation.core.spring
- import androidx.compose.foundation.LocalIndication
- import androidx.compose.foundation.clickable
- import androidx.compose.foundation.interaction.MutableInteractionSource
- import androidx.compose.foundation.interaction.PressInteraction
-+import androidx.compose.foundation.interaction.collectIsPressedAsState
++import androidx.compose.foundation.gestures.awaitEachGesture
++import androidx.compose.foundation.gestures.awaitFirstDown
++import androidx.compose.foundation.gestures.waitForUpOrCancellation
  import androidx.compose.foundation.layout.Box
  import androidx.compose.foundation.layout.fillMaxSize
  import androidx.compose.runtime.Composable
- import androidx.compose.runtime.LaunchedEffect
+-import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.DisposableEffect
 +import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
  import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.rememberUpdatedState
++import androidx.compose.runtime.setValue
  import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
-@@ -15,6 +20,7 @@ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.draw.clip
  import androidx.compose.ui.draw.clipToBounds
  import androidx.compose.ui.graphics.RectangleShape
  import androidx.compose.ui.graphics.Shape
 +import androidx.compose.ui.graphics.graphicsLayer
  import androidx.compose.ui.hapticfeedback.HapticFeedbackType
++import androidx.compose.ui.input.pointer.pointerInput
  import androidx.compose.ui.platform.LocalHapticFeedback
  import androidx.compose.ui.unit.Dp
-@@ -57,14 +63,28 @@ private fun CustomButton(
-     StatefulCustomButton(
-         touchDown = touchDown,
-         touchUp = touchUp
--    ) {
-+    ) { interactionSource ->
-+        val isPressed by interactionSource.collectIsPressedAsState()
-+        val scale by animateFloatAsState(
-+            targetValue = if (isPressed) 0.93f else 1f,
-+            animationSpec = spring(
-+                dampingRatio = Spring.DampingRatioMediumBouncy,
-+                stiffness = Spring.StiffnessMedium
-+            ),
-+            label = "button_press_scale"
-+        )
+ import com.atharok.btremote.ui.components.DefaultElevatedCard
+ import com.atharok.btremote.ui.theme.surfaceElevationMedium
+ import com.atharok.btremote.ui.theme.surfaceElevationShadow
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.launch
 +
-         Box(
-             modifier = Modifier
-                 .fillMaxSize()
-+                .graphicsLayer {
-+                    scaleX = scale
-+                    scaleY = scale
++private const val MIN_HID_PRESS_DURATION_MS = 45L
+ 
+ @Composable
+-private fun StatefulCustomButton(
++private fun CustomButton(
+     touchDown: () -> Unit,
+     touchUp: () -> Unit,
+-    content: @Composable (interactionSource: MutableInteractionSource) -> Unit
++    shape: Shape,
++    content: @Composable () -> Unit
+ ) {
+-    val interactionSource = remember { MutableInteractionSource() }
++    val currentTouchDown by rememberUpdatedState(touchDown)
++    val currentTouchUp by rememberUpdatedState(touchUp)
+     val haptic = LocalHapticFeedback.current
++    val coroutineScope = rememberCoroutineScope()
+ 
+-    LaunchedEffect(interactionSource) {
+-        interactionSource.interactions.collect { interaction ->
+-            when (interaction) {
+-                is PressInteraction.Press -> {
+-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+-                    touchDown()
+-                }
+-                is PressInteraction.Release -> touchUp()
+-                is PressInteraction.Cancel -> touchUp()
++    var isPressed by remember { mutableStateOf(false) }
++    var releaseJob by remember { mutableStateOf<Job?>(null) }
++
++    // Ensure key release is sent if button leaves composition while pressed
++    DisposableEffect(Unit) {
++        onDispose {
++            releaseJob?.cancel()
++            if (isPressed) {
++                isPressed = false
++                currentTouchUp()
+             }
+         }
+     }
+ 
+-    content(interactionSource)
+-}
++    val scale by animateFloatAsState(
++        targetValue = if (isPressed) 0.93f else 1f,
++        animationSpec = spring(
++            dampingRatio = Spring.DampingRatioMediumBouncy,
++            stiffness = Spring.StiffnessMedium
++        ),
++        label = "button_press_scale"
++    )
+ 
+-@Composable
+-private fun CustomButton(
+-    touchDown: () -> Unit,
+-    touchUp: () -> Unit,
+-    shape: Shape,
+-    content: @Composable () -> Unit
+-) {
+-    StatefulCustomButton(
+-        touchDown = touchDown,
+-        touchUp = touchUp
++    Box(
++        modifier = Modifier
++            .fillMaxSize()
++            .graphicsLayer {
++                scaleX = scale
++                scaleY = scale
++            }
++            .clip(shape)
++            .clipToBounds()
++            .pointerInput(Unit) {
++                awaitEachGesture {
++                    val down = awaitFirstDown(requireUnconsumed = false)
++                    down.consume()
++
++                    releaseJob?.cancel()
++                    releaseJob = null
++                    isPressed = true
++                    val pressTime = System.currentTimeMillis()
++                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
++                    currentTouchDown()
++
++                    waitForUpOrCancellation()
++
++                    isPressed = false
++                    val elapsed = System.currentTimeMillis() - pressTime
++                    val remaining = MIN_HID_PRESS_DURATION_MS - elapsed
++                    if (remaining > 0L) {
++                        releaseJob = coroutineScope.launch {
++                            delay(remaining)
++                            currentTouchUp()
++                        }
++                    } else {
++                        currentTouchUp()
++                    }
 +                }
-                 .clip(shape)
-                 .clipToBounds()
-                 .clickable(
++            },
++        contentAlignment = Alignment.Center
+     ) {
+-        Box(
+-            modifier = Modifier
+-                .fillMaxSize()
+-                .clip(shape)
+-                .clipToBounds()
+-                .clickable(
 -                    interactionSource = it,
-+                    interactionSource = interactionSource,
-                     indication = LocalIndication.current,
-                     onClick = {}
-                 ),
-@@ -120,4 +140,4 @@ fun RawButton(
+-                    indication = LocalIndication.current,
+-                    onClick = {}
+-                ),
+-            contentAlignment = Alignment.Center
+-        ) {
+-            content()
+-        }
++        content()
+     }
+ }
+ 
+@@ -120,4 +158,4 @@ fun RawButton(
              content = content
          )
      }
@@ -1943,10 +2044,10 @@ index 0000000..243c364
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/mouse/AirMouseView.kt b/app/src/main/java/com/atharok/btremote/ui/views/mouse/AirMouseView.kt
 new file mode 100644
-index 0000000..64df568
+index 0000000..a25a7ef
 --- /dev/null
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/mouse/AirMouseView.kt
-@@ -0,0 +1,503 @@
+@@ -0,0 +1,575 @@
 +package com.atharok.btremote.ui.views.mouse
 +
 +import android.view.Surface
@@ -1957,10 +2058,11 @@ index 0000000..64df568
 +import androidx.compose.foundation.Canvas
 +import androidx.compose.foundation.background
 +import androidx.compose.foundation.border
++import androidx.compose.foundation.gestures.awaitEachGesture
++import androidx.compose.foundation.gestures.awaitFirstDown
 +import androidx.compose.foundation.gestures.detectTapGestures
 +import androidx.compose.foundation.gestures.detectVerticalDragGestures
-+import androidx.compose.foundation.interaction.MutableInteractionSource
-+import androidx.compose.foundation.interaction.collectIsPressedAsState
++import androidx.compose.foundation.gestures.waitForUpOrCancellation
 +import androidx.compose.foundation.layout.Arrangement
 +import androidx.compose.foundation.layout.Box
 +import androidx.compose.foundation.layout.Column
@@ -1979,12 +2081,10 @@ index 0000000..64df568
 +import androidx.compose.material.icons.rounded.Lock
 +import androidx.compose.material.icons.rounded.LockOpen
 +import androidx.compose.material.icons.rounded.Menu
-+import androidx.compose.material.icons.rounded.Mouse
 +import androidx.compose.material.icons.rounded.Sensors
 +import androidx.compose.material.icons.rounded.TouchApp
 +import androidx.compose.material.icons.rounded.UnfoldMore
 +import androidx.compose.material3.ButtonDefaults
-+import androidx.compose.material3.ElevatedButton
 +import androidx.compose.material3.Icon
 +import androidx.compose.material3.MaterialTheme
 +import androidx.compose.material3.OutlinedButton
@@ -1997,6 +2097,8 @@ index 0000000..64df568
 +import androidx.compose.runtime.mutableFloatStateOf
 +import androidx.compose.runtime.mutableStateOf
 +import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.rememberUpdatedState
 +import androidx.compose.runtime.setValue
 +import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
@@ -2008,6 +2110,7 @@ index 0000000..64df568
 +import androidx.compose.ui.graphics.StrokeCap
 +import androidx.compose.ui.graphics.drawscope.Stroke
 +import androidx.compose.ui.graphics.graphicsLayer
++import androidx.compose.ui.graphics.vector.ImageVector
 +import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 +import androidx.compose.ui.input.pointer.pointerInput
 +import androidx.compose.ui.platform.LocalHapticFeedback
@@ -2016,12 +2119,17 @@ index 0000000..64df568
 +import androidx.compose.ui.unit.dp
 +import androidx.compose.ui.unit.sp
 +import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.atharok.btremote.common.utils.Ref
 +import com.atharok.btremote.domain.entities.remoteInput.MouseAction
 +import com.atharok.btremote.presentation.viewmodel.GyroscopeSensorViewModel
++import kotlinx.coroutines.Job
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.launch
 +import org.koin.androidx.compose.koinViewModel
 +import kotlin.math.abs
 +
 +private const val BASE_OFFSET = 12f
++private const val MIN_AIR_MOUSE_CLICK_MS = 45L
 +
 +@Composable
 +fun AirMouseView(
@@ -2030,11 +2138,13 @@ index 0000000..64df568
 +    gyroscopeViewModel: GyroscopeSensorViewModel = koinViewModel()
 +) {
 +    val haptic = LocalHapticFeedback.current
++    val currentSendMouseInput by rememberUpdatedState(sendMouseInput)
++    val activeMouseAction = remember { Ref(MouseAction.NONE) }
 +
 +    // Air Mouse Settings
 +    var isAlwaysActive by remember { mutableStateOf(false) }
 +    var isTriggerHeld by remember { mutableStateOf(false) }
-+    var sensitivity by remember { mutableFloatStateOf(1.0f) }
++    var sensitivity by remember { mutableFloatStateOf(1.2f) }
 +
 +    // HUD Reticle visualization offsets
 +    var reticleOffsetX by remember { mutableFloatStateOf(0f) }
@@ -2045,6 +2155,10 @@ index 0000000..64df568
 +        gyroscopeViewModel.startListening()
 +        onDispose {
 +            gyroscopeViewModel.stopListening()
++            if (activeMouseAction.value != MouseAction.NONE) {
++                activeMouseAction.value = MouseAction.NONE
++                currentSendMouseInput(MouseAction.NONE, 0f, 0f, 0f)
++            }
 +        }
 +    }
 +
@@ -2072,7 +2186,7 @@ index 0000000..64df568
 +        val dy = if (abs(dyRaw) > deadzone) dyRaw else 0f
 +
 +        if (isActive && (dx != 0f || dy != 0f)) {
-+            sendMouseInput(MouseAction.NONE, dx, dy, 0f)
++            currentSendMouseInput(activeMouseAction.value, dx, dy, 0f)
 +
 +            // Update on-screen HUD reticle position (smooth damping)
 +            reticleOffsetX = (reticleOffsetX + dx * 1.5f).coerceIn(-90f, 90f)
@@ -2140,7 +2254,7 @@ index 0000000..64df568
 +                            modifier = Modifier
 +                                .padding(horizontal = 6.dp)
 +                                .clip(RoundedCornerShape(6.dp))
-+                                .pointerInput(Unit) {
++                                .pointerInput(speed) {
 +                                    detectTapGestures {
 +                                        sensitivity = speed
 +                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -2175,7 +2289,7 @@ index 0000000..64df568
 +
 +        Spacer(modifier = Modifier.height(8.dp))
 +
-+        // Center Futuristic HUD Radar Reticle (Visual feedback of air mouse orientation)
++        // Center Futuristic HUD Radar Reticle
 +        Box(
 +            modifier = Modifier
 +                .size(220.dp)
@@ -2200,7 +2314,6 @@ index 0000000..64df568
 +                val cy = size.height / 2f
 +                val radius = size.minDimension / 2f
 +
-+                // Concentric Range Rings
 +                drawCircle(
 +                    color = activeGlow.copy(alpha = 0.08f),
 +                    radius = radius * 0.35f,
@@ -2212,16 +2325,13 @@ index 0000000..64df568
 +                    style = Stroke(width = 1.dp.toPx())
 +                )
 +
-+                // Crosshair Axis
 +                val axisColor = activeGlow.copy(alpha = 0.15f)
 +                drawLine(axisColor, Offset(cx - radius * 0.85f, cy), Offset(cx + radius * 0.85f, cy), 1.dp.toPx())
 +                drawLine(axisColor, Offset(cx, cy - radius * 0.85f), Offset(cx, cy + radius * 0.85f), 1.dp.toPx())
 +
-+                // Dynamic Moving Reticle Dot
 +                val dotX = cx + reticleOffsetX
 +                val dotY = cy + reticleOffsetY
 +
-+                // Trace line from center to dot
 +                if (isActive) {
 +                    drawLine(
 +                        color = activeGlow.copy(alpha = 0.35f),
@@ -2232,7 +2342,6 @@ index 0000000..64df568
 +                    )
 +                }
 +
-+                // Center Reticle Target
 +                drawCircle(
 +                    color = activeGlow.copy(alpha = if (isActive) 0.9f else 0.4f),
 +                    radius = if (isActive) 7.dp.toPx() else 4.dp.toPx(),
@@ -2245,7 +2354,6 @@ index 0000000..64df568
 +                )
 +            }
 +
-+            // Center Status Label
 +            Column(
 +                horizontalAlignment = Alignment.CenterHorizontally,
 +                verticalArrangement = Arrangement.Center
@@ -2263,31 +2371,14 @@ index 0000000..64df568
 +
 +        Spacer(modifier = Modifier.height(8.dp))
 +
-+        // Big Hold-to-Aim Trigger Button
-+        val triggerInteractionSource = remember { MutableInteractionSource() }
-+        val isTriggerPressed by triggerInteractionSource.collectIsPressedAsState()
-+
-+        LaunchedEffect(isTriggerPressed) {
-+            isTriggerHeld = isTriggerPressed
-+            if (isTriggerPressed) {
-+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-+            }
-+        }
-+
++        // Big Hold-to-Aim Trigger Button (direct pointerInput so wrist tilt never cancels press)
 +        val triggerScale by animateFloatAsState(
-+            targetValue = if (isTriggerPressed || isAlwaysActive) 0.95f else 1f,
++            targetValue = if (isTriggerHeld || isAlwaysActive) 0.95f else 1f,
 +            animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium),
 +            label = "trigger_scale"
 +        )
 +
-+        ElevatedButton(
-+            onClick = {},
-+            interactionSource = triggerInteractionSource,
-+            shape = RoundedCornerShape(22.dp),
-+            colors = ButtonDefaults.elevatedButtonColors(
-+                containerColor = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-+                contentColor = if (isActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-+            ),
++        Surface(
 +            modifier = Modifier
 +                .fillMaxWidth(0.9f)
 +                .height(60.dp)
@@ -2295,18 +2386,46 @@ index 0000000..64df568
 +                    scaleX = triggerScale
 +                    scaleY = triggerScale
 +                }
++                .clip(RoundedCornerShape(22.dp))
++                .border(
++                    BorderStroke(
++                        1.5.dp,
++                        if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
++                    ),
++                    RoundedCornerShape(22.dp)
++                )
++                .pointerInput(Unit) {
++                    awaitEachGesture {
++                        val down = awaitFirstDown(requireUnconsumed = false)
++                        down.consume()
++                        isTriggerHeld = true
++                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
++                        waitForUpOrCancellation()
++                        isTriggerHeld = false
++                    }
++                },
++            shape = RoundedCornerShape(22.dp),
++            color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
 +        ) {
-+            Icon(
-+                imageVector = Icons.Rounded.Sensors,
-+                contentDescription = null,
-+                modifier = Modifier.size(22.dp)
-+            )
-+            Spacer(modifier = Modifier.width(8.dp))
-+            Text(
-+                text = if (isAlwaysActive) "体感追踪已锁定 (点击上方解锁)" else "按住移动飞鼠光标",
-+                fontSize = 15.sp,
-+                fontWeight = FontWeight.Bold
-+            )
++            Row(
++                modifier = Modifier.fillMaxSize(),
++                horizontalArrangement = Arrangement.Center,
++                verticalAlignment = Alignment.CenterVertically
++            ) {
++                Icon(
++                    imageVector = Icons.Rounded.Sensors,
++                    contentDescription = null,
++                    tint = if (isActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
++                    modifier = Modifier.size(22.dp)
++                )
++                Spacer(modifier = Modifier.width(8.dp))
++                Text(
++                    text = if (isAlwaysActive) "体感追踪已锁定 (点击上方解锁)" else "按住移动飞鼠光标",
++                    fontSize = 15.sp,
++                    fontWeight = FontWeight.Bold,
++                    color = if (isActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
++                )
++            }
 +        }
 +
 +        Spacer(modifier = Modifier.height(10.dp))
@@ -2324,11 +2443,12 @@ index 0000000..64df568
 +                icon = Icons.Rounded.TouchApp,
 +                label = "左键 (Click)",
 +                onDown = {
-+                    sendMouseInput(MouseAction.MOUSE_CLICK_LEFT, 0f, 0f, 0f)
-+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
++                    activeMouseAction.value = MouseAction.MOUSE_CLICK_LEFT
++                    currentSendMouseInput(MouseAction.MOUSE_CLICK_LEFT, 0f, 0f, 0f)
 +                },
 +                onUp = {
-+                    sendMouseInput(MouseAction.NONE, 0f, 0f, 0f)
++                    activeMouseAction.value = MouseAction.NONE
++                    currentSendMouseInput(MouseAction.NONE, 0f, 0f, 0f)
 +                },
 +                modifier = Modifier
 +                    .weight(1.3f)
@@ -2337,7 +2457,7 @@ index 0000000..64df568
 +
 +            Spacer(modifier = Modifier.width(12.dp))
 +
-+            // Scroll Wheel Touch Strip
++            // Scroll Wheel Touch Strip (throttled accumulator)
 +            Surface(
 +                modifier = Modifier
 +                    .width(46.dp)
@@ -2345,11 +2465,26 @@ index 0000000..64df568
 +                    .clip(RoundedCornerShape(16.dp))
 +                    .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), RoundedCornerShape(16.dp))
 +                    .pointerInput(Unit) {
-+                        detectVerticalDragGestures { change, dragAmount ->
++                        var scrollAccumulator = 0f
++                        detectVerticalDragGestures(
++                            onDragEnd = {
++                                scrollAccumulator = 0f
++                                currentSendMouseInput(activeMouseAction.value, 0f, 0f, 0f)
++                            },
++                            onDragCancel = {
++                                scrollAccumulator = 0f
++                                currentSendMouseInput(activeMouseAction.value, 0f, 0f, 0f)
++                            }
++                        ) { change, dragAmount ->
 +                            change.consume()
-+                            val scrollDelta = if (dragAmount > 0) -1f else 1f
-+                            sendMouseInput(MouseAction.NONE, 0f, 0f, scrollDelta)
-+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
++                            scrollAccumulator += dragAmount
++                            if (abs(scrollAccumulator) >= 18f) {
++                                val steps = (scrollAccumulator / 18f).toInt()
++                                val scrollDelta = -steps.toFloat()
++                                currentSendMouseInput(activeMouseAction.value, 0f, 0f, scrollDelta)
++                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
++                                scrollAccumulator -= steps * 18f
++                            }
 +                        }
 +                    },
 +                shape = RoundedCornerShape(16.dp),
@@ -2377,11 +2512,12 @@ index 0000000..64df568
 +                icon = Icons.Rounded.Menu,
 +                label = "右键 (Menu)",
 +                onDown = {
-+                    sendMouseInput(MouseAction.MOUSE_CLICK_RIGHT, 0f, 0f, 0f)
-+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
++                    activeMouseAction.value = MouseAction.MOUSE_CLICK_RIGHT
++                    currentSendMouseInput(MouseAction.MOUSE_CLICK_RIGHT, 0f, 0f, 0f)
 +                },
 +                onUp = {
-+                    sendMouseInput(MouseAction.NONE, 0f, 0f, 0f)
++                    activeMouseAction.value = MouseAction.NONE
++                    currentSendMouseInput(MouseAction.NONE, 0f, 0f, 0f)
 +                },
 +                modifier = Modifier
 +                    .weight(1.1f)
@@ -2393,17 +2529,28 @@ index 0000000..64df568
 +
 +@Composable
 +private fun AirMouseButton(
-+    icon: androidx.compose.ui.graphics.vector.ImageVector,
++    icon: ImageVector,
 +    label: String,
 +    onDown: () -> Unit,
 +    onUp: () -> Unit,
 +    modifier: Modifier = Modifier
 +) {
-+    val interactionSource = remember { MutableInteractionSource() }
-+    val isPressed by interactionSource.collectIsPressedAsState()
++    val currentOnDown by rememberUpdatedState(onDown)
++    val currentOnUp by rememberUpdatedState(onUp)
++    val haptic = LocalHapticFeedback.current
++    val coroutineScope = rememberCoroutineScope()
 +
-+    LaunchedEffect(isPressed) {
-+        if (isPressed) onDown() else onUp()
++    var isPressed by remember { mutableStateOf(false) }
++    var releaseJob by remember { mutableStateOf<Job?>(null) }
++
++    DisposableEffect(Unit) {
++        onDispose {
++            releaseJob?.cancel()
++            if (isPressed) {
++                isPressed = false
++                currentOnUp()
++            }
++        }
 +    }
 +
 +    val scale by animateFloatAsState(
@@ -2425,7 +2572,33 @@ index 0000000..64df568
 +                    if (isPressed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
 +                ),
 +                RoundedCornerShape(18.dp)
-+            ),
++            )
++            .pointerInput(Unit) {
++                awaitEachGesture {
++                    val down = awaitFirstDown(requireUnconsumed = false)
++                    down.consume()
++
++                    releaseJob?.cancel()
++                    releaseJob = null
++                    isPressed = true
++                    val pressTime = System.currentTimeMillis()
++                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
++                    currentOnDown()
++
++                    waitForUpOrCancellation()
++
++                    isPressed = false
++                    val remaining = MIN_AIR_MOUSE_CLICK_MS - (System.currentTimeMillis() - pressTime)
++                    if (remaining > 0L) {
++                        releaseJob = coroutineScope.launch {
++                            delay(remaining)
++                            currentOnUp()
++                        }
++                    } else {
++                        currentOnUp()
++                    }
++                }
++            },
 +        shape = RoundedCornerShape(18.dp),
 +        color = if (isPressed) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
 +    ) {
@@ -2656,10 +2829,10 @@ index f1b7eb3..fc8fd55 100644
 \ No newline at end of file
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/mouse/MousePadLayout.kt b/app/src/main/java/com/atharok/btremote/ui/views/mouse/MousePadLayout.kt
-index a36997a..73b0b98 100644
+index a36997a..2fe3346 100644
 --- a/app/src/main/java/com/atharok/btremote/ui/views/mouse/MousePadLayout.kt
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/mouse/MousePadLayout.kt
-@@ -1,27 +1,47 @@
+@@ -1,27 +1,48 @@
  package com.atharok.btremote.ui.views.mouse
  
 +import androidx.compose.foundation.Canvas
@@ -2701,13 +2874,14 @@ index a36997a..73b0b98 100644
  import com.atharok.btremote.common.utils.AppIcons
  import com.atharok.btremote.common.utils.Ref
  import com.atharok.btremote.domain.entities.remoteInput.MouseAction
++import com.atharok.btremote.ui.components.DefaultElevatedCard
  import com.atharok.btremote.ui.components.customButtons.EmptySurfaceButton
  import com.atharok.btremote.ui.components.customButtons.IconHoldButton
 +import com.atharok.btremote.ui.components.customButtons.SurfaceButton
  
  @Composable
  fun MousePadLayout(
-@@ -46,8 +66,8 @@ fun MousePadLayout(
+@@ -46,8 +67,8 @@ fun MousePadLayout(
      Column(modifier) {
          Row(
              modifier = Modifier
@@ -2718,7 +2892,7 @@ index a36997a..73b0b98 100644
          ) {
              MousePad(
                  mouseSpeed = mouseSpeed,
-@@ -64,24 +84,25 @@ fun MousePadLayout(
+@@ -64,24 +85,25 @@ fun MousePadLayout(
                      sendMouseInput(mouseAction.value, 0f, 0f, mouseWheel)
                  },
                  shape = RoundedCornerShape(
@@ -2752,7 +2926,7 @@ index a36997a..73b0b98 100644
              )
          }
  
-@@ -92,8 +113,8 @@ fun MousePadLayout(
+@@ -92,8 +114,8 @@ fun MousePadLayout(
              },
              modifier = Modifier
                  .fillMaxWidth()
@@ -2763,7 +2937,7 @@ index a36997a..73b0b98 100644
          )
      }
  }
-@@ -105,98 +126,194 @@ private fun MouseButtonsLayout(
+@@ -105,64 +127,109 @@ private fun MouseButtonsLayout(
      sendMouseAction: (MouseAction) -> Unit,
      modifier: Modifier = Modifier
  ) {
@@ -2899,17 +3073,11 @@ index a36997a..73b0b98 100644
 +    val tickColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
 +
      Column(modifier = modifier) {
-+        // Scroll Up Button
++        // Scroll Up Button (sendMouseScroll caller already applies shouldInvertMouseScrollingDirection)
          IconHoldButton(
              image = AppIcons.MouseScrollUp,
              contentDescription = stringResource(id = R.string.mouse_wheel_up),
-             onHold = {
--                sendMouseScroll(1f)
-+                val dir = if (shouldInvertMouseScrollingDirection) -1f else 1f
-+                sendMouseScroll(1f * dir)
-             },
-             onRelease = {
-                 sendMouseScroll(0f)
+@@ -174,12 +241,70 @@ private fun ScrollMouseButtonsLayout(
              },
              modifier = Modifier
                  .fillMaxWidth()
@@ -2927,45 +3095,54 @@ index a36997a..73b0b98 100644
 +            )
          )
  
-+        // Middle Tactile Ribbed Wheel Area (Supports drag gestures too!)
-+        SurfaceButton(
-+            touchDown = {},
-+            touchUp = {},
++        // Middle Tactile Ribbed Wheel Area (Supports drag gestures without clickable interference)
++        DefaultElevatedCard(
 +            modifier = Modifier
 +                .fillMaxWidth()
 +                .weight(0.30f)
-+                .padding(vertical = 2.dp)
-+                .pointerInput(Unit) {
-+                    var dragAccumulator = 0f
-+                    detectVerticalDragGestures(
-+                        onDragEnd = { sendMouseScroll(0f) },
-+                        onDragCancel = { sendMouseScroll(0f) },
-+                        onVerticalDrag = { _, dragAmount ->
-+                            val invertedFactor = if (shouldInvertMouseScrollingDirection) -1f else 1f
-+                            dragAccumulator += dragAmount
-+                            if (Math.abs(dragAccumulator) >= 12f) {
-+                                val steps = (dragAccumulator / 12f).toInt()
-+                                sendMouseScroll(steps * scrollSpeed * invertedFactor)
-+                                dragAccumulator -= steps * 12f
-+                            }
-+                        }
-+                    )
-+                },
++                .padding(vertical = 2.dp),
 +            shape = RoundedCornerShape(4.dp)
 +        ) {
-+            // Visual wheel ribbing marks
-+            Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 8.dp)) {
-+                val lineCount = 5
-+                val gap = size.height / (lineCount + 1)
-+                for (i in 1..lineCount) {
-+                    val y = gap * i
-+                    drawLine(
-+                        color = tickColor,
-+                        start = Offset(0f, y),
-+                        end = Offset(size.width, y),
-+                        strokeWidth = 2.dp.toPx(),
-+                        cap = StrokeCap.Round
-+                    )
++            Box(
++                modifier = Modifier
++                    .fillMaxSize()
++                    .pointerInput(scrollSpeed) {
++                        var dragAccumulator = 0f
++                        detectVerticalDragGestures(
++                            onDragEnd = {
++                                dragAccumulator = 0f
++                                sendMouseScroll(0f)
++                            },
++                            onDragCancel = {
++                                dragAccumulator = 0f
++                                sendMouseScroll(0f)
++                            },
++                            onVerticalDrag = { change, dragAmount ->
++                                change.consume()
++                                dragAccumulator += dragAmount
++                                if (kotlin.math.abs(dragAccumulator) >= 14f) {
++                                    val steps = (dragAccumulator / 14f).toInt()
++                                    sendMouseScroll(-steps * scrollSpeed)
++                                    dragAccumulator -= steps * 14f
++                                }
++                            }
++                        )
++                    }
++            ) {
++                // Visual wheel ribbing marks
++                Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 8.dp)) {
++                    val lineCount = 5
++                    val gap = size.height / (lineCount + 1)
++                    for (i in 1..lineCount) {
++                        val y = gap * i
++                        drawLine(
++                            color = tickColor,
++                            start = Offset(0f, y),
++                            end = Offset(size.width, y),
++                            strokeWidth = 2.dp.toPx(),
++                            cap = StrokeCap.Round
++                        )
++                    }
 +                }
 +            }
 +        }
@@ -2974,13 +3151,7 @@ index a36997a..73b0b98 100644
          IconHoldButton(
              image = AppIcons.MouseScrollDown,
              contentDescription = stringResource(id = R.string.mouse_wheel_down),
-             onHold = {
--                sendMouseScroll(-1f)
-+                val dir = if (shouldInvertMouseScrollingDirection) -1f else 1f
-+                sendMouseScroll(-1f * dir)
-             },
-             onRelease = {
-                 sendMouseScroll(0f)
+@@ -191,12 +316,12 @@ private fun ScrollMouseButtonsLayout(
              },
              modifier = Modifier
                  .fillMaxWidth()
@@ -3420,7 +3591,7 @@ index 045a99c..f977264 100644
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/remote/RemoteSkin.kt b/app/src/main/java/com/atharok/btremote/ui/views/remote/RemoteSkin.kt
 new file mode 100644
-index 0000000..47b59dc
+index 0000000..5c4f7b6
 --- /dev/null
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/remote/RemoteSkin.kt
 @@ -0,0 +1,13 @@
@@ -3433,9 +3604,9 @@ index 0000000..47b59dc
 +}
 +
 +enum class JogWheelMode(val title: String) {
-+    SEEK("快进/快退 ⏪ ⏩"),
-+    VOLUME("音量微调 🔉 🔊"),
-+    DIRECTION("方向导航 ◀ ▶")
++    DIRECTION("标准方向键 (支持长按)"),
++    SEEK("转盘快进/快退 ⏪ ⏩"),
++    VOLUME("转盘音量微调 🔉 🔊")
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/remote/VerticalButtonsLayout.kt b/app/src/main/java/com/atharok/btremote/ui/views/remote/VerticalButtonsLayout.kt
 index d57c23d..220057c 100644
@@ -3798,10 +3969,10 @@ index 0000000..4ce1b98
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/remoteNavigation/JogWheelClickpad.kt b/app/src/main/java/com/atharok/btremote/ui/views/remoteNavigation/JogWheelClickpad.kt
 new file mode 100644
-index 0000000..4623591
+index 0000000..2e83126
 --- /dev/null
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/remoteNavigation/JogWheelClickpad.kt
-@@ -0,0 +1,401 @@
+@@ -0,0 +1,467 @@
 +package com.atharok.btremote.ui.views.remoteNavigation
 +
 +import androidx.compose.animation.core.Spring
@@ -3819,7 +3990,6 @@ index 0000000..4623591
 +import androidx.compose.foundation.layout.BoxWithConstraints
 +import androidx.compose.foundation.layout.Column
 +import androidx.compose.foundation.layout.Row
-+import androidx.compose.foundation.layout.fillMaxSize
 +import androidx.compose.foundation.layout.fillMaxWidth
 +import androidx.compose.foundation.layout.padding
 +import androidx.compose.foundation.layout.size
@@ -3830,16 +4000,17 @@ index 0000000..4623591
 +import androidx.compose.material3.Surface
 +import androidx.compose.material3.Text
 +import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
 +import androidx.compose.runtime.getValue
 +import androidx.compose.runtime.mutableFloatStateOf
 +import androidx.compose.runtime.mutableStateOf
 +import androidx.compose.runtime.remember
 +import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.rememberUpdatedState
 +import androidx.compose.runtime.setValue
 +import androidx.compose.ui.Alignment
 +import androidx.compose.ui.Modifier
 +import androidx.compose.ui.draw.clip
-+import androidx.compose.ui.draw.shadow
 +import androidx.compose.ui.geometry.Offset
 +import androidx.compose.ui.geometry.Size
 +import androidx.compose.ui.graphics.Brush
@@ -3850,7 +4021,6 @@ index 0000000..4623591
 +import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 +import androidx.compose.ui.input.pointer.PointerEvent
 +import androidx.compose.ui.input.pointer.pointerInput
-+import androidx.compose.ui.input.pointer.positionChange
 +import androidx.compose.ui.platform.LocalHapticFeedback
 +import androidx.compose.ui.res.stringResource
 +import androidx.compose.ui.text.font.FontWeight
@@ -3859,12 +4029,14 @@ index 0000000..4623591
 +import com.atharok.btremote.common.utils.REMOTE_INPUT_NONE
 +import com.atharok.btremote.domain.entities.remoteInput.RemoteButtonProperties
 +import com.atharok.btremote.ui.views.remote.JogWheelMode
++import kotlinx.coroutines.Job
 +import kotlinx.coroutines.delay
 +import kotlinx.coroutines.launch
++import kotlin.math.abs
 +import kotlin.math.atan2
-+import kotlin.math.cos
-+import kotlin.math.sin
 +import kotlin.math.sqrt
++
++private const val MIN_CLICKPAD_PRESS_MS = 45L
 +
 +@Composable
 +fun JogWheelClickpad(
@@ -3877,17 +4049,38 @@ index 0000000..4623591
 +    val haptic = LocalHapticFeedback.current
 +    val coroutineScope = rememberCoroutineScope()
 +
-+    var jogMode by remember { mutableStateOf(JogWheelMode.SEEK) }
++    val currentSendRemote by rememberUpdatedState(sendRemoteKeyReport)
++    val currentSendKeyboard by rememberUpdatedState(sendKeyboardKeyReport)
++    val currentUseEnter by rememberUpdatedState(useEnterForSelection)
++
++    var jogMode by remember { mutableStateOf(JogWheelMode.DIRECTION) }
 +    var activeAngle by remember { mutableFloatStateOf(-1f) }
 +    var isTouching by remember { mutableStateOf(false) }
 +    var isCenterPressed by remember { mutableStateOf(false) }
++    var releaseJob by remember { mutableStateOf<Job?>(null) }
++
++    // Ensure HID release if disposed while pressing
++    DisposableEffect(Unit) {
++        onDispose {
++            releaseJob?.cancel()
++            if (isCenterPressed) {
++                if (currentUseEnter) {
++                    currentSendKeyboard(REMOTE_INPUT_NONE)
++                } else {
++                    currentSendRemote(REMOTE_INPUT_NONE)
++                }
++            } else if (isTouching) {
++                currentSendRemote(REMOTE_INPUT_NONE)
++            }
++        }
++    }
 +
 +    // Clickpad Color Palette
 +    val outerBg = if (isXiaomiStyle) Color(0xFF1B1D22) else Color(0xFF20232A)
 +    val outerBorder = if (isXiaomiStyle) Color(0xFF2C2F38) else Color(0xFF323640)
 +    val centerBg = if (isXiaomiStyle) Color(0xFF23262E) else Color(0xFF2B2E36)
 +    val glyphColor = if (isXiaomiStyle) Color(0xFFF1F5F9) else Color(0xFFD6DBE5)
-+    val activeGlow = if (isXiaomiStyle) Color(0xFFFF6900) else Color(0xFF38BDF8) // Xiaomi Orange or Apple Cyan
++    val activeGlow = if (isXiaomiStyle) Color(0xFFFF6900) else Color(0xFF38BDF8)
 +
 +    val centerScale by animateFloatAsState(
 +        targetValue = if (isCenterPressed) 0.92f else 1f,
@@ -3909,9 +4102,9 @@ index 0000000..4623591
 +                .clip(RoundedCornerShape(12.dp))
 +                .clickable {
 +                    jogMode = when (jogMode) {
++                        JogWheelMode.DIRECTION -> JogWheelMode.SEEK
 +                        JogWheelMode.SEEK -> JogWheelMode.VOLUME
 +                        JogWheelMode.VOLUME -> JogWheelMode.DIRECTION
-+                        JogWheelMode.DIRECTION -> JogWheelMode.SEEK
 +                    }
 +                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
 +                },
@@ -3920,7 +4113,7 @@ index 0000000..4623591
 +            border = BorderStroke(1.dp, activeGlow.copy(alpha = 0.3f))
 +        ) {
 +            Text(
-+                text = "转盘手势: ${jogMode.title} ▾",
++                text = "圆盘模式: ${jogMode.title} ▾",
 +                fontSize = 11.sp,
 +                fontWeight = FontWeight.SemiBold,
 +                color = glyphColor.copy(alpha = 0.9f),
@@ -3928,7 +4121,7 @@ index 0000000..4623591
 +            )
 +        }
 +
-+        // Circular Clickpad with Rotary Gesture
++        // Circular Clickpad with Direct D-Pad & Optional Rotary Gesture
 +        BoxWithConstraints(
 +            modifier = Modifier
 +                .fillMaxWidth(0.92f)
@@ -3949,6 +4142,8 @@ index 0000000..4623591
 +                .pointerInput(jogMode, isXiaomiStyle) {
 +                    awaitEachGesture {
 +                        val down = awaitFirstDown(requireUnconsumed = false)
++                        down.consume()
++
 +                        val w = size.width.toFloat()
 +                        val h = size.height.toFloat()
 +                        val cx = w / 2f
@@ -3961,113 +4156,158 @@ index 0000000..4623591
 +                        val dist0 = sqrt(dx0 * dx0 + dy0 * dy0)
 +
 +                        if (dist0 <= innerRadius) {
-+                            // Touch is in Center Button
++                            // Touch is in Center Button (OK / Enter)
++                            releaseJob?.cancel()
++                            releaseJob = null
 +                            isCenterPressed = true
++                            val pressTime = System.currentTimeMillis()
 +                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-+                            if (useEnterForSelection) {
-+                                sendKeyboardKeyReport(RemoteButtonProperties.KeyboardEnterButton.input)
++
++                            val useEnterNow = currentUseEnter
++                            if (useEnterNow) {
++                                currentSendKeyboard(RemoteButtonProperties.KeyboardEnterButton.input)
 +                            } else {
-+                                sendRemoteKeyReport(RemoteButtonProperties.MenuPickButton.input)
++                                currentSendRemote(RemoteButtonProperties.MenuPickButton.input)
 +                            }
 +
-+                            // Wait until release
++                            // Wait until release, consuming events so parent scroll does not steal touch
 +                            do {
 +                                val event = awaitPointerEvent()
++                                event.changes.forEach { it.consume() }
 +                                val isStillDown = event.changes.any { it.pressed }
 +                                if (!isStillDown) break
 +                            } while (true)
 +
 +                            isCenterPressed = false
-+                            if (useEnterForSelection) {
-+                                sendKeyboardKeyReport(REMOTE_INPUT_NONE)
++                            val remaining = MIN_CLICKPAD_PRESS_MS - (System.currentTimeMillis() - pressTime)
++                            if (remaining > 0L) {
++                                releaseJob = coroutineScope.launch {
++                                    delay(remaining)
++                                    if (useEnterNow) {
++                                        currentSendKeyboard(REMOTE_INPUT_NONE)
++                                    } else {
++                                        currentSendRemote(REMOTE_INPUT_NONE)
++                                    }
++                                }
 +                            } else {
-+                                sendRemoteKeyReport(REMOTE_INPUT_NONE)
++                                if (useEnterNow) {
++                                    currentSendKeyboard(REMOTE_INPUT_NONE)
++                                } else {
++                                    currentSendRemote(REMOTE_INPUT_NONE)
++                                }
 +                            }
 +                        } else if (dist0 <= radius) {
-+                            // Touch is in Outer Jog-Wheel Ring
-+                            isTouching = true
-+                            var lastAngle = Math.toDegrees(atan2(dy0.toDouble(), dx0.toDouble())).toFloat()
-+                            activeAngle = (lastAngle + 360f) % 360f
++                            val tapAngle = Math.toDegrees(atan2(dy0.toDouble(), dx0.toDouble())).toFloat()
++                            val quadrantButton = when {
++                                tapAngle >= -135f && tapAngle < -45f -> RemoteButtonProperties.MenuUpButton
++                                tapAngle >= -45f && tapAngle < 45f -> RemoteButtonProperties.MenuRightButton
++                                tapAngle >= 45f && tapAngle < 135f -> RemoteButtonProperties.MenuDownButton
++                                else -> RemoteButtonProperties.MenuLeftButton
++                            }
 +
-+                            var totalRotated = 0f
-+                            var isRotating = false
-+                            val stepThreshold = 18f // 18 degrees per step
-+
-+                            do {
-+                                val event: PointerEvent = awaitPointerEvent()
-+                                val change = event.changes.firstOrNull { it.pressed }
-+                                if (change == null) break
-+
-+                                val dx = change.position.x - cx
-+                                val dy = change.position.y - cy
-+                                val dist = sqrt(dx * dx + dy * dy)
-+
-+                                if (dist in (innerRadius * 0.8f)..(radius * 1.25f)) {
-+                                    val currentAngle = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
-+                                    var delta = currentAngle - lastAngle
-+                                    if (delta > 180f) delta -= 360f
-+                                    if (delta < -180f) delta += 360f
-+
-+                                    totalRotated += delta
-+                                    lastAngle = currentAngle
-+                                    activeAngle = (currentAngle + 360f) % 360f
-+
-+                                    if (kotlin.math.abs(totalRotated) >= 12f) {
-+                                        isRotating = true
-+                                    }
-+
-+                                    // Trigger Rotary Step
-+                                    if (totalRotated >= stepThreshold) {
-+                                        // Clockwise (CW)
-+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-+                                        val report = when (jogMode) {
-+                                            JogWheelMode.SEEK -> RemoteButtonProperties.ForwardButton.input
-+                                            JogWheelMode.VOLUME -> RemoteButtonProperties.VolumeUpButton.input
-+                                            JogWheelMode.DIRECTION -> RemoteButtonProperties.MenuRightButton.input
-+                                        }
-+                                        coroutineScope.launch {
-+                                            sendRemoteKeyReport(report)
-+                                            delay(50)
-+                                            sendRemoteKeyReport(REMOTE_INPUT_NONE)
-+                                        }
-+                                        totalRotated -= stepThreshold
-+                                    } else if (totalRotated <= -stepThreshold) {
-+                                        // Counter-Clockwise (CCW)
-+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-+                                        val report = when (jogMode) {
-+                                            JogWheelMode.SEEK -> RemoteButtonProperties.RewindButton.input
-+                                            JogWheelMode.VOLUME -> RemoteButtonProperties.VolumeDownButton.input
-+                                            JogWheelMode.DIRECTION -> RemoteButtonProperties.MenuLeftButton.input
-+                                        }
-+                                        coroutineScope.launch {
-+                                            sendRemoteKeyReport(report)
-+                                            delay(50)
-+                                            sendRemoteKeyReport(REMOTE_INPUT_NONE)
-+                                        }
-+                                        totalRotated += stepThreshold
-+                                    }
-+                                }
-+                            } while (true)
-+
-+                            // Finger lifted
-+                            isTouching = false
-+                            activeAngle = -1f
-+
-+                            // If user tapped without significant rotation -> directional quadrant press!
-+                            if (!isRotating) {
-+                                val tapAngle = Math.toDegrees(atan2(dy0.toDouble(), dx0.toDouble())).toFloat()
-+                                val tappedButton = when {
-+                                    tapAngle >= -135f && tapAngle < -45f -> RemoteButtonProperties.MenuUpButton
-+                                    tapAngle >= -45f && tapAngle < 45f -> RemoteButtonProperties.MenuRightButton
-+                                    tapAngle >= 45f && tapAngle < 135f -> RemoteButtonProperties.MenuDownButton
-+                                    else -> RemoteButtonProperties.MenuLeftButton
-+                                }
++                            if (jogMode == JogWheelMode.DIRECTION) {
++                                // Direct D-Pad mode: immediate press + hold support (identical to hardware remote)
++                                releaseJob?.cancel()
++                                releaseJob = null
++                                isTouching = true
++                                activeAngle = (tapAngle + 360f) % 360f
++                                val pressTime = System.currentTimeMillis()
 +
 +                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-+                                coroutineScope.launch {
-+                                    sendRemoteKeyReport(tappedButton.input)
-+                                    delay(75)
-+                                    sendRemoteKeyReport(REMOTE_INPUT_NONE)
++                                currentSendRemote(quadrantButton.input)
++
++                                do {
++                                    val event: PointerEvent = awaitPointerEvent()
++                                    event.changes.forEach { it.consume() }
++                                    val isStillDown = event.changes.any { it.pressed }
++                                    if (!isStillDown) break
++                                } while (true)
++
++                                isTouching = false
++                                activeAngle = -1f
++
++                                val remaining = MIN_CLICKPAD_PRESS_MS - (System.currentTimeMillis() - pressTime)
++                                if (remaining > 0L) {
++                                    releaseJob = coroutineScope.launch {
++                                        delay(remaining)
++                                        currentSendRemote(REMOTE_INPUT_NONE)
++                                    }
++                                } else {
++                                    currentSendRemote(REMOTE_INPUT_NONE)
++                                }
++                            } else {
++                                // Rotary Jog-Wheel mode (SEEK or VOLUME), with tap fallback to D-Pad
++                                isTouching = true
++                                var lastAngle = tapAngle
++                                activeAngle = (lastAngle + 360f) % 360f
++
++                                var totalRotated = 0f
++                                var isRotating = false
++                                val stepThreshold = 24f
++
++                                do {
++                                    val event: PointerEvent = awaitPointerEvent()
++                                    event.changes.forEach { it.consume() }
++                                    val change = event.changes.firstOrNull { it.pressed } ?: break
++
++                                    val dx = change.position.x - cx
++                                    val dy = change.position.y - cy
++                                    val dist = sqrt(dx * dx + dy * dy)
++
++                                    if (dist in (innerRadius * 0.75f)..(radius * 1.3f)) {
++                                        val currentAngle = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
++                                        var delta = currentAngle - lastAngle
++                                        if (delta > 180f) delta -= 360f
++                                        if (delta < -180f) delta += 360f
++
++                                        totalRotated += delta
++                                        lastAngle = currentAngle
++                                        activeAngle = (currentAngle + 360f) % 360f
++
++                                        if (abs(totalRotated) >= 20f) {
++                                            isRotating = true
++                                        }
++
++                                        if (totalRotated >= stepThreshold) {
++                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
++                                            val report = when (jogMode) {
++                                                JogWheelMode.SEEK -> RemoteButtonProperties.ForwardButton.input
++                                                JogWheelMode.VOLUME -> RemoteButtonProperties.VolumeUpButton.input
++                                                JogWheelMode.DIRECTION -> RemoteButtonProperties.MenuRightButton.input
++                                            }
++                                            coroutineScope.launch {
++                                                currentSendRemote(report)
++                                                delay(55)
++                                                currentSendRemote(REMOTE_INPUT_NONE)
++                                            }
++                                            totalRotated -= stepThreshold
++                                        } else if (totalRotated <= -stepThreshold) {
++                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
++                                            val report = when (jogMode) {
++                                                JogWheelMode.SEEK -> RemoteButtonProperties.RewindButton.input
++                                                JogWheelMode.VOLUME -> RemoteButtonProperties.VolumeDownButton.input
++                                                JogWheelMode.DIRECTION -> RemoteButtonProperties.MenuLeftButton.input
++                                            }
++                                            coroutineScope.launch {
++                                                currentSendRemote(report)
++                                                delay(55)
++                                                currentSendRemote(REMOTE_INPUT_NONE)
++                                            }
++                                            totalRotated += stepThreshold
++                                        }
++                                    }
++                                } while (true)
++
++                                isTouching = false
++                                activeAngle = -1f
++
++                                if (!isRotating) {
++                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
++                                    coroutineScope.launch {
++                                        currentSendRemote(quadrantButton.input)
++                                        delay(65)
++                                        currentSendRemote(REMOTE_INPUT_NONE)
++                                    }
 +                                }
 +                            }
 +                        }
@@ -4077,7 +4317,7 @@ index 0000000..4623591
 +        ) {
 +            val padWidth = maxWidth
 +
-+            // Canvas for Jog-Wheel concentric grooves & active rotation trace
++            // Canvas for Jog-Wheel concentric grooves & active press/rotation trace
 +            Canvas(
 +                modifier = Modifier
 +                    .size(padWidth)
@@ -4088,7 +4328,6 @@ index 0000000..4623591
 +                val radius = minOf(size.width, size.height) / 2f
 +                val innerHole = radius * 0.44f
 +
-+                // Apple TV Concentric Grooves Texture
 +                if (!isXiaomiStyle) {
 +                    val ringSteps = 5
 +                    val stepDist = (radius - innerHole) / ringSteps
@@ -4102,12 +4341,11 @@ index 0000000..4623591
 +                    }
 +                }
 +
-+                // Rotary Active Arc Trace
 +                if (isTouching && activeAngle >= 0f) {
 +                    drawArc(
-+                        color = activeGlow.copy(alpha = 0.45f),
-+                        startAngle = activeAngle - 25f,
-+                        sweepAngle = 50f,
++                        color = activeGlow.copy(alpha = 0.55f),
++                        startAngle = activeAngle - 28f,
++                        sweepAngle = 56f,
 +                        useCenter = false,
 +                        topLeft = Offset(cx - radius + 4.dp.toPx(), cy - radius + 4.dp.toPx()),
 +                        size = Size((radius - 4.dp.toPx()) * 2f, (radius - 4.dp.toPx()) * 2f),
@@ -4190,7 +4428,6 @@ index 0000000..4623591
 +                        letterSpacing = 1.sp
 +                    )
 +                } else {
-+                    // Apple TV subtle center dimple ring
 +                    Canvas(modifier = Modifier.size(26.dp)) {
 +                        drawCircle(
 +                            color = Color.White.copy(alpha = 0.12f),
