@@ -1,4 +1,4 @@
-From 2f9e4efd9f2a5812349583fff33a89b7b6ede180 Mon Sep 17 00:00:00 2001
+From 26fc7c485f9166bb747d9b663baf38c91b50cb2a Mon Sep 17 00:00:00 2001
 From: xuchaojie <chaojie.xu@visionacademy.cn>
 Date: Tue, 3 Nov 2026 17:32:59 +0800
 Subject: [PATCH] Modernize UI: Apple TV and Xiaomi physical skins, Jog-Wheel
@@ -8,7 +8,8 @@ Subject: [PATCH] Modernize UI: Apple TV and Xiaomi physical skins, Jog-Wheel
 ---
  .idea/codeStyles/Project.xml                  | 123 ++++
  .idea/codeStyles/codeStyleConfig.xml          |   5 +
- .../atharok/btremote/common/utils/AppIcons.kt |  15 +-
+ .../atharok/btremote/common/utils/AppIcons.kt |  72 ++-
+ .../common/utils/icons/ModernIcons.kt         | 530 ++++++++++++++++
  .../data/dataStore/SettingsDataStore.kt       |   2 +-
  .../services/BluetoothHidService.kt           |  13 +-
  .../components/customButtons/BasicButton.kt   | 126 ++--
@@ -17,8 +18,8 @@ Subject: [PATCH] Modernize UI: Apple TV and Xiaomi physical skins, Jog-Wheel
  .../btremote/ui/screens/RemoteScreen.kt       | 591 +++++++++++++++---
  .../com/atharok/btremote/ui/theme/Color.kt    |  86 +--
  .../btremote/ui/views/DeviceItemView.kt       | 219 +++++--
- .../views/keyboard/ClipboardInjectorDialog.kt | 228 +++++++
- .../btremote/ui/views/mouse/AirMouseView.kt   | 575 +++++++++++++++++
+ .../views/keyboard/ClipboardInjectorDialog.kt | 229 +++++++
+ .../btremote/ui/views/mouse/AirMouseView.kt   | 576 +++++++++++++++++
  .../btremote/ui/views/mouse/MousePad.kt       | 111 +++-
  .../btremote/ui/views/mouse/MousePadLayout.kt | 223 +++++--
  .../ui/views/remote/AppleTVRemoteLayout.kt    | 281 +++++++++
@@ -31,9 +32,10 @@ Subject: [PATCH] Modernize UI: Apple TV and Xiaomi physical skins, Jog-Wheel
  .../res/drawable/ic_launcher_foreground.xml   |  52 +-
  .../main/res/drawable/ic_splash_screen.xml    | 145 +----
  .../main/res/drawable/notification_icon.xml   |  41 +-
- 25 files changed, 3375 insertions(+), 649 deletions(-)
+ 26 files changed, 3938 insertions(+), 675 deletions(-)
  create mode 100644 .idea/codeStyles/Project.xml
  create mode 100644 .idea/codeStyles/codeStyleConfig.xml
+ create mode 100644 app/src/main/java/com/atharok/btremote/common/utils/icons/ModernIcons.kt
  create mode 100644 app/src/main/java/com/atharok/btremote/ui/views/keyboard/ClipboardInjectorDialog.kt
  create mode 100644 app/src/main/java/com/atharok/btremote/ui/views/mouse/AirMouseView.kt
  create mode 100644 app/src/main/java/com/atharok/btremote/ui/views/remote/AppleTVRemoteLayout.kt
@@ -184,7 +186,7 @@ index 0000000..79ee123
 +</component>
 \ No newline at end of file
 diff --git a/app/src/main/java/com/atharok/btremote/common/utils/AppIcons.kt b/app/src/main/java/com/atharok/btremote/common/utils/AppIcons.kt
-index 99ed6b8..72cf1ea 100644
+index 99ed6b8..d3a0166 100644
 --- a/app/src/main/java/com/atharok/btremote/common/utils/AppIcons.kt
 +++ b/app/src/main/java/com/atharok/btremote/common/utils/AppIcons.kt
 @@ -2,6 +2,7 @@ package com.atharok.btremote.common.utils
@@ -212,7 +214,7 @@ index 99ed6b8..72cf1ea 100644
  import androidx.compose.material.icons.rounded.Settings
  import androidx.compose.material.icons.rounded.SettingsRemote
  import androidx.compose.material.icons.rounded.SkipNext
-@@ -68,7 +72,9 @@ import androidx.compose.material.icons.rounded.SkipPrevious
+@@ -68,17 +72,20 @@ import androidx.compose.material.icons.rounded.SkipPrevious
  import androidx.compose.material.icons.rounded.Smartphone
  import androidx.compose.material.icons.rounded.SpaceBar
  import androidx.compose.material.icons.rounded.Stop
@@ -222,29 +224,657 @@ index 99ed6b8..72cf1ea 100644
  import androidx.compose.material.icons.rounded.Usb
  import androidx.compose.material.icons.rounded.Visibility
  import androidx.compose.material.icons.rounded.Watch
-@@ -98,7 +104,7 @@ object AppIcons {
++import com.atharok.btremote.common.utils.icons.ModernIcons
+ import com.atharok.btremote.common.utils.icons.RoundPlayPause
  
-     val RemoteControl get() = Icons.Rounded.SettingsRemote
-     val Home get() = Icons.Rounded.Home
+ object AppIcons {
+ 
+     // ---- UI ----
+ 
+-    val Back get() = Icons.AutoMirrored.Rounded.ArrowBack
++    val Back get() = ModernIcons.Back
+     val Help get() = Icons.AutoMirrored.Rounded.HelpOutline
+     val Settings get() = Icons.Rounded.Settings
+     val Info get() = Icons.Outlined.Info
+@@ -90,38 +97,49 @@ object AppIcons {
+     val Appearance get() = Icons.Rounded.Palette
+     //val UserInterface get() = Icons.Rounded.ViewCompact
+     val OpenInBrowser get() = Icons.Rounded.OpenInBrowser
+-    val Lock get() = Icons.Rounded.Lock
++    val Lock get() = ModernIcons.Lock
++    val Unlock get() = ModernIcons.Unlock
+     val Key get() = Icons.Rounded.Key
+     val Favorite get() = Icons.Rounded.Favorite
++    val Clipboard get() = ModernIcons.Clipboard
+ 
+     // ---- Remote ----
+ 
+-    val RemoteControl get() = Icons.Rounded.SettingsRemote
+-    val Home get() = Icons.Rounded.Home
 -    val Menu get() = Icons.AutoMirrored.Rounded.List
-+    val Menu get() = Icons.Rounded.Menu
-     val Power get() = Icons.Rounded.PowerSettingsNew
-     val ClosedCaption get() = Icons.Rounded.ClosedCaption
-     val TVChannel get() = Icons.Rounded.Dialpad
-@@ -107,6 +113,13 @@ object AppIcons {
-     val Mute get() = Icons.AutoMirrored.Rounded.VolumeOff
-     val VolumeUp get() = Icons.AutoMirrored.Rounded.VolumeUp
-     val VolumeDown get() = Icons.AutoMirrored.Rounded.VolumeDown
-+    val VolumePlus get() = Icons.Rounded.Add
-+    val VolumeMinus get() = Icons.Rounded.Remove
-+    val AppleBack get() = Icons.AutoMirrored.Rounded.ArrowBackIos
-+    val Tv get() = Icons.Rounded.Tv
-+    val Mic get() = Icons.Rounded.Mic
-+    val Touchpad get() = Icons.Rounded.TouchApp
-+    val AirMouse get() = Icons.Rounded.Sensors
+-    val Power get() = Icons.Rounded.PowerSettingsNew
+-    val ClosedCaption get() = Icons.Rounded.ClosedCaption
+-    val TVChannel get() = Icons.Rounded.Dialpad
+-    val TVChannelUp get() = Icons.Rounded.Add
+-    val TVChannelDown get() = Icons.Rounded.Remove
+-    val Mute get() = Icons.AutoMirrored.Rounded.VolumeOff
+-    val VolumeUp get() = Icons.AutoMirrored.Rounded.VolumeUp
+-    val VolumeDown get() = Icons.AutoMirrored.Rounded.VolumeDown
++    val RemoteControl get() = ModernIcons.Remote
++    val Home get() = ModernIcons.Home
++    val Menu get() = ModernIcons.Menu
++    val Power get() = ModernIcons.Power
++    val ClosedCaption get() = ModernIcons.ClosedCaption
++    val TVChannel get() = ModernIcons.Numpad
++    val TVChannelUp get() = ModernIcons.Plus
++    val TVChannelDown get() = ModernIcons.Minus
++    val Mute get() = ModernIcons.Mute
++    val VolumeUp get() = ModernIcons.VolumeUp
++    val VolumeDown get() = ModernIcons.VolumeDown
++    val VolumePlus get() = ModernIcons.Plus
++    val VolumeMinus get() = ModernIcons.Minus
++    val AppleBack get() = ModernIcons.AppleBack
++    val Tv get() = ModernIcons.Tv
++    val Mic get() = ModernIcons.Mic
++    val Touchpad get() = ModernIcons.Touchpad
++    val AirMouse get() = ModernIcons.AirMouse
++    val ScrollWheel get() = ModernIcons.ScrollWheel
++    val ClickPointer get() = ModernIcons.ClickPointer
      val BrightnessUp get() = Icons.Rounded.BrightnessHigh
      val BrightnessDown get() = Icons.Rounded.BrightnessLow
      val PreviousTrack get() = Icons.Rounded.SkipPrevious
+     val NextTrack get() = Icons.Rounded.SkipNext
+     val Rewind get() = Icons.Rounded.FastRewind
+     val Forward get() = Icons.Rounded.FastForward
+-    val PlayPause get() = RoundPlayPause
++    val PlayPause get() = ModernIcons.PlayPause
+     val Play get() = Icons.Rounded.PlayArrow
+     val Pause get() = Icons.Rounded.Pause
+     val Stop get() = Icons.Rounded.Stop
+     val Repeat get() = Icons.Rounded.Repeat
+-    val Up get() = Icons.Rounded.KeyboardArrowUp
+-    val Left get() = Icons.AutoMirrored.Rounded.KeyboardArrowLeft
+-    val Right get() = Icons.AutoMirrored.Rounded.KeyboardArrowRight
+-    val Down get() = Icons.Rounded.KeyboardArrowDown
++    val Up get() = ModernIcons.ChevronUp
++    val Left get() = ModernIcons.ChevronLeft
++    val Right get() = ModernIcons.ChevronRight
++    val Down get() = ModernIcons.ChevronDown
+     val Pick get() = Icons.Outlined.Circle
+     val Round get() = Icons.Rounded.Circle
+ 
+@@ -152,25 +170,25 @@ object AppIcons {
+ 
+     // ---- Keyboard ----
+ 
+-    val Keyboard get() = Icons.Rounded.Keyboard
++    val Keyboard get() = ModernIcons.Keyboard
+     val KeyboardTab get() = Icons.AutoMirrored.Rounded.KeyboardTab
+     val KeyboardScreenshot get() = Icons.Rounded.ScreenshotMonitor
+     val KeyboardBackspace get() = Icons.AutoMirrored.Rounded.Backspace
+     val KeyboardEnter get() = Icons.AutoMirrored.Rounded.KeyboardReturn
+     val SpaceBar get() = Icons.Rounded.SpaceBar
+-    val KeyboardArrowUp get() = Icons.Rounded.KeyboardArrowUp
+-    val KeyboardArrowLeft get() = Icons.AutoMirrored.Rounded.KeyboardArrowLeft
+-    val KeyboardArrowDown get() = Icons.Rounded.KeyboardArrowDown
+-    val KeyboardArrowRight get() = Icons.AutoMirrored.Rounded.KeyboardArrowRight
++    val KeyboardArrowUp get() = ModernIcons.ChevronUp
++    val KeyboardArrowLeft get() = ModernIcons.ChevronLeft
++    val KeyboardArrowDown get() = ModernIcons.ChevronDown
++    val KeyboardArrowRight get() = ModernIcons.ChevronRight
+     val KeyboardPageUp get() = Icons.Rounded.KeyboardDoubleArrowUp
+     val KeyboardPageDown get() = Icons.Rounded.KeyboardDoubleArrowDown
+ 
+-    val Send get() = Icons.AutoMirrored.Rounded.Send
++    val Send get() = ModernIcons.Send
+     val Input get() = Icons.AutoMirrored.Rounded.Input
+ 
+     // ---- Mouse ----
+ 
+-    val Mouse get() = Icons.Rounded.Mouse
+-    val MouseScrollUp get() = Icons.Rounded.ArrowUpward
+-    val MouseScrollDown get() = Icons.Rounded.ArrowDownward
++    val Mouse get() = ModernIcons.Touchpad
++    val MouseScrollUp get() = ModernIcons.ChevronUp
++    val MouseScrollDown get() = ModernIcons.ChevronDown
+ }
+\ No newline at end of file
+diff --git a/app/src/main/java/com/atharok/btremote/common/utils/icons/ModernIcons.kt b/app/src/main/java/com/atharok/btremote/common/utils/icons/ModernIcons.kt
+new file mode 100644
+index 0000000..5635b9f
+--- /dev/null
++++ b/app/src/main/java/com/atharok/btremote/common/utils/icons/ModernIcons.kt
+@@ -0,0 +1,530 @@
++package com.atharok.btremote.common.utils.icons
++
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.SolidColor
++import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.graphics.StrokeJoin
++import androidx.compose.ui.graphics.vector.ImageVector
++import androidx.compose.ui.graphics.vector.path
++import androidx.compose.ui.unit.dp
++
++/**
++ * Unified minimal linear icon set (SF Symbols / Lucide precision aesthetic).
++ * 24x24 viewport, consistent 1.8f stroke weight, rounded caps & joins.
++ */
++object ModernIcons {
++
++    private fun linearIcon(
++        name: String,
++        block: ImageVector.Builder.() -> Unit
++    ): ImageVector = ImageVector.Builder(
++        name = name,
++        defaultWidth = 24.dp,
++        defaultHeight = 24.dp,
++        viewportWidth = 24f,
++        viewportHeight = 24f
++    ).apply(block).build()
++
++    private val strokeColor = SolidColor(Color.Black)
++    private const val STROKE = 1.8f
++
++    private fun ImageVector.Builder.strokePath(
++        strokeWidth: Float = STROKE,
++        pathBuilder: androidx.compose.ui.graphics.vector.PathBuilder.() -> Unit
++    ) {
++        path(
++            fill = null,
++            stroke = strokeColor,
++            strokeLineWidth = strokeWidth,
++            strokeLineCap = StrokeCap.Round,
++            strokeLineJoin = StrokeJoin.Round,
++            pathBuilder = pathBuilder
++        )
++    }
++
++    // ---- Navigation Modes ----
++
++    val Remote: ImageVector by lazy {
++        linearIcon("ModernRemote") {
++            // Sleek vertical remote silhouette
++            strokePath {
++                moveTo(8f, 3f)
++                horizontalLineTo(16f)
++                arcTo(2f, 2f, 0f, false, true, 18f, 5f)
++                verticalLineTo(19f)
++                arcTo(2f, 2f, 0f, false, true, 16f, 21f)
++                horizontalLineTo(8f)
++                arcTo(2f, 2f, 0f, false, true, 6f, 19f)
++                verticalLineTo(5f)
++                arcTo(2f, 2f, 0f, false, true, 8f, 3f)
++                close()
++            }
++            // D-pad circle
++            strokePath {
++                moveTo(12f, 7.5f)
++                arcTo(2.5f, 2.5f, 0f, true, false, 12f, 12.5f)
++                arcTo(2.5f, 2.5f, 0f, true, false, 12f, 7.5f)
++                close()
++            }
++            // Bottom twin dots
++            strokePath(2.0f) {
++                moveTo(10f, 16.5f)
++                horizontalLineTo(10.01f)
++                moveTo(14f, 16.5f)
++                horizontalLineTo(14.01f)
++            }
++        }
++    }
++
++    val AirMouse: ImageVector by lazy {
++        linearIcon("ModernAirMouse") {
++            // Precision gyro crosshair ring
++            strokePath {
++                moveTo(12f, 5f)
++                arcTo(7f, 7f, 0f, true, false, 12f, 19f)
++                arcTo(7f, 7f, 0f, true, false, 12f, 5f)
++                close()
++            }
++            strokePath {
++                moveTo(12f, 2f); verticalLineTo(5f)
++                moveTo(12f, 19f); verticalLineTo(22f)
++                moveTo(2f, 12f); horizontalLineTo(5f)
++                moveTo(19f, 12f); horizontalLineTo(22f)
++            }
++            strokePath(2.0f) {
++                moveTo(12f, 10.5f)
++                arcTo(1.5f, 1.5f, 0f, true, false, 12f, 13.5f)
++                arcTo(1.5f, 1.5f, 0f, true, false, 12f, 10.5f)
++                close()
++            }
++        }
++    }
++
++    val Touchpad: ImageVector by lazy {
++        linearIcon("ModernTouchpad") {
++            strokePath {
++                moveTo(4f, 5f)
++                horizontalLineTo(20f)
++                arcTo(2f, 2f, 0f, false, true, 22f, 7f)
++                verticalLineTo(17f)
++                arcTo(2f, 2f, 0f, false, true, 20f, 19f)
++                horizontalLineTo(4f)
++                arcTo(2f, 2f, 0f, false, true, 2f, 17f)
++                verticalLineTo(7f)
++                arcTo(2f, 2f, 0f, false, true, 4f, 5f)
++                close()
++            }
++            strokePath {
++                moveTo(2f, 14.5f); horizontalLineTo(22f)
++                moveTo(12f, 14.5f); verticalLineTo(19f)
++            }
++        }
++    }
++
++    val Keyboard: ImageVector by lazy {
++        linearIcon("ModernKeyboard") {
++            strokePath {
++                moveTo(4f, 6f)
++                horizontalLineTo(20f)
++                arcTo(2f, 2f, 0f, false, true, 22f, 8f)
++                verticalLineTo(16f)
++                arcTo(2f, 2f, 0f, false, true, 20f, 18f)
++                horizontalLineTo(4f)
++                arcTo(2f, 2f, 0f, false, true, 2f, 16f)
++                verticalLineTo(8f)
++                arcTo(2f, 2f, 0f, false, true, 4f, 6f)
++                close()
++            }
++            strokePath {
++                moveTo(6f, 10f); horizontalLineTo(6.01f)
++                moveTo(10f, 10f); horizontalLineTo(10.01f)
++                moveTo(14f, 10f); horizontalLineTo(14.01f)
++                moveTo(18f, 10f); horizontalLineTo(18.01f)
++                moveTo(8f, 14f); horizontalLineTo(16f)
++            }
++        }
++    }
++
++    // ---- Skin Icons ----
++
++    val Tv: ImageVector by lazy {
++        linearIcon("ModernTv") {
++            strokePath {
++                moveTo(4f, 5f)
++                horizontalLineTo(20f)
++                arcTo(2f, 2f, 0f, false, true, 22f, 7f)
++                verticalLineTo(15f)
++                arcTo(2f, 2f, 0f, false, true, 20f, 17f)
++                horizontalLineTo(4f)
++                arcTo(2f, 2f, 0f, false, true, 2f, 15f)
++                verticalLineTo(7f)
++                arcTo(2f, 2f, 0f, false, true, 4f, 5f)
++                close()
++            }
++            strokePath {
++                moveTo(8.5f, 20f)
++                horizontalLineTo(15.5f)
++            }
++        }
++    }
++
++    val Numpad: ImageVector by lazy {
++        linearIcon("ModernNumpad") {
++            strokePath(2.2f) {
++                moveTo(6f, 6f); horizontalLineTo(6.01f)
++                moveTo(12f, 6f); horizontalLineTo(12.01f)
++                moveTo(18f, 6f); horizontalLineTo(18.01f)
++                moveTo(6f, 12f); horizontalLineTo(6.01f)
++                moveTo(12f, 12f); horizontalLineTo(12.01f)
++                moveTo(18f, 12f); horizontalLineTo(18.01f)
++                moveTo(6f, 18f); horizontalLineTo(6.01f)
++                moveTo(12f, 18f); horizontalLineTo(12.01f)
++                moveTo(18f, 18f); horizontalLineTo(18.01f)
++            }
++        }
++    }
++
++    // ---- Hardware Remote Buttons ----
++
++    val Power: ImageVector by lazy {
++        linearIcon("ModernPower") {
++            strokePath {
++                moveTo(12f, 3f)
++                verticalLineTo(11f)
++            }
++            strokePath {
++                moveTo(17.66f, 6.34f)
++                arcTo(8f, 8f, 0f, true, true, 6.34f, 6.34f)
++            }
++        }
++    }
++
++    val AppleBack: ImageVector by lazy {
++        linearIcon("ModernAppleBack") {
++            strokePath(2.0f) {
++                moveTo(14.5f, 6f)
++                lineTo(8.5f, 12f)
++                lineTo(14.5f, 18f)
++            }
++        }
++    }
++
++    val Back: ImageVector by lazy {
++        linearIcon("ModernBack") {
++            strokePath {
++                moveTo(19f, 12f)
++                horizontalLineTo(5f)
++                moveTo(11f, 6f)
++                lineTo(5f, 12f)
++                lineTo(11f, 18f)
++            }
++        }
++    }
++
++    val Home: ImageVector by lazy {
++        linearIcon("ModernHome") {
++            strokePath {
++                moveTo(4f, 10.5f)
++                lineTo(12f, 4f)
++                lineTo(20f, 10.5f)
++                verticalLineTo(19f)
++                arcTo(1.5f, 1.5f, 0f, false, true, 18.5f, 20.5f)
++                horizontalLineTo(5.5f)
++                arcTo(1.5f, 1.5f, 0f, false, true, 4f, 19f)
++                close()
++            }
++        }
++    }
++
++    val Menu: ImageVector by lazy {
++        linearIcon("ModernMenu") {
++            strokePath {
++                moveTo(4.5f, 7f); horizontalLineTo(19.5f)
++                moveTo(4.5f, 12f); horizontalLineTo(19.5f)
++                moveTo(4.5f, 17f); horizontalLineTo(19.5f)
++            }
++        }
++    }
++
++    val PlayPause: ImageVector by lazy {
++        linearIcon("ModernPlayPause") {
++            // Outline play triangle (Apple Siri Remote style)
++            strokePath {
++                moveTo(4.5f, 6.5f)
++                lineTo(12.5f, 12f)
++                lineTo(4.5f, 17.5f)
++                close()
++            }
++            // Twin pause bars
++            strokePath {
++                moveTo(16f, 6.8f); verticalLineTo(17.2f)
++                moveTo(19.5f, 6.8f); verticalLineTo(17.2f)
++            }
++        }
++    }
++
++    val Mute: ImageVector by lazy {
++        linearIcon("ModernMute") {
++            strokePath {
++                moveTo(11f, 5f)
++                lineTo(6f, 9f)
++                horizontalLineTo(3f)
++                verticalLineTo(15f)
++                horizontalLineTo(6f)
++                lineTo(11f, 19f)
++                close()
++            }
++            strokePath {
++                moveTo(16f, 9.5f); lineTo(21f, 14.5f)
++                moveTo(21f, 9.5f); lineTo(16f, 14.5f)
++            }
++        }
++    }
++
++    val VolumeUp: ImageVector by lazy {
++        linearIcon("ModernVolumeUp") {
++            strokePath {
++                moveTo(11f, 5f)
++                lineTo(6f, 9f)
++                horizontalLineTo(3f)
++                verticalLineTo(15f)
++                horizontalLineTo(6f)
++                lineTo(11f, 19f)
++                close()
++            }
++            strokePath {
++                moveTo(15.5f, 8.8f)
++                arcTo(4.5f, 4.5f, 0f, false, true, 15.5f, 15.2f)
++                moveTo(18.5f, 6f)
++                arcTo(8.5f, 8.5f, 0f, false, true, 18.5f, 18f)
++            }
++        }
++    }
++
++    val VolumeDown: ImageVector by lazy {
++        linearIcon("ModernVolumeDown") {
++            strokePath {
++                moveTo(11f, 5f)
++                lineTo(6f, 9f)
++                horizontalLineTo(3f)
++                verticalLineTo(15f)
++                horizontalLineTo(6f)
++                lineTo(11f, 19f)
++                close()
++            }
++            strokePath {
++                moveTo(15.5f, 8.8f)
++                arcTo(4.5f, 4.5f, 0f, false, true, 15.5f, 15.2f)
++            }
++        }
++    }
++
++    val Plus: ImageVector by lazy {
++        linearIcon("ModernPlus") {
++            strokePath(2.0f) {
++                moveTo(12f, 5.5f); verticalLineTo(18.5f)
++                moveTo(5.5f, 12f); horizontalLineTo(18.5f)
++            }
++        }
++    }
++
++    val Minus: ImageVector by lazy {
++        linearIcon("ModernMinus") {
++            strokePath(2.0f) {
++                moveTo(5.5f, 12f); horizontalLineTo(18.5f)
++            }
++        }
++    }
++
++    val Mic: ImageVector by lazy {
++        linearIcon("ModernMic") {
++            strokePath {
++                moveTo(12f, 3f)
++                arcTo(3f, 3f, 0f, false, true, 15f, 6f)
++                verticalLineTo(11f)
++                arcTo(3f, 3f, 0f, false, true, 9f, 11f)
++                verticalLineTo(6f)
++                arcTo(3f, 3f, 0f, false, true, 12f, 3f)
++                close()
++            }
++            strokePath {
++                moveTo(18.5f, 10.5f)
++                arcTo(6.5f, 6.5f, 0f, false, true, 5.5f, 10.5f)
++                moveTo(12f, 17f); verticalLineTo(21f)
++                moveTo(8.5f, 21f); horizontalLineTo(15.5f)
++            }
++        }
++    }
++
++    val ClosedCaption: ImageVector by lazy {
++        linearIcon("ModernClosedCaption") {
++            strokePath {
++                moveTo(4f, 5.5f)
++                horizontalLineTo(20f)
++                arcTo(2f, 2f, 0f, false, true, 22f, 7.5f)
++                verticalLineTo(16.5f)
++                arcTo(2f, 2f, 0f, false, true, 20f, 18.5f)
++                horizontalLineTo(4f)
++                arcTo(2f, 2f, 0f, false, true, 2f, 16.5f)
++                verticalLineTo(7.5f)
++                arcTo(2f, 2f, 0f, false, true, 4f, 5.5f)
++                close()
++            }
++            strokePath {
++                moveTo(6.5f, 13.5f); horizontalLineTo(11.5f)
++                moveTo(14.5f, 13.5f); horizontalLineTo(17.5f)
++                moveTo(6.5f, 10.5f); horizontalLineTo(9.5f)
++                moveTo(12.5f, 10.5f); horizontalLineTo(17.5f)
++            }
++        }
++    }
++
++    // ---- Direction Chevrons ----
++
++    val ChevronUp: ImageVector by lazy {
++        linearIcon("ModernChevronUp") {
++            strokePath(2.0f) {
++                moveTo(6.5f, 14.5f); lineTo(12f, 9f); lineTo(17.5f, 14.5f)
++            }
++        }
++    }
++
++    val ChevronDown: ImageVector by lazy {
++        linearIcon("ModernChevronDown") {
++            strokePath(2.0f) {
++                moveTo(6.5f, 9.5f); lineTo(12f, 15f); lineTo(17.5f, 9.5f)
++            }
++        }
++    }
++
++    val ChevronLeft: ImageVector by lazy {
++        linearIcon("ModernChevronLeft") {
++            strokePath(2.0f) {
++                moveTo(14.5f, 6.5f); lineTo(9f, 12f); lineTo(14.5f, 17.5f)
++            }
++        }
++    }
++
++    val ChevronRight: ImageVector by lazy {
++        linearIcon("ModernChevronRight") {
++            strokePath(2.0f) {
++                moveTo(9.5f, 6.5f); lineTo(15f, 12f); lineTo(9.5f, 17.5f)
++            }
++        }
++    }
++
++    // ---- Utility & Air Mouse Icons ----
++
++    val Clipboard: ImageVector by lazy {
++        linearIcon("ModernClipboard") {
++            strokePath {
++                moveTo(9f, 4f)
++                horizontalLineTo(15f)
++                arcTo(1f, 1f, 0f, false, true, 16f, 5f)
++                verticalLineTo(6.5f)
++                arcTo(1f, 1f, 0f, false, true, 15f, 7.5f)
++                horizontalLineTo(9f)
++                arcTo(1f, 1f, 0f, false, true, 8f, 6.5f)
++                verticalLineTo(5f)
++                arcTo(1f, 1f, 0f, false, true, 9f, 4f)
++                close()
++            }
++            strokePath {
++                moveTo(16f, 5.5f)
++                horizontalLineTo(18f)
++                arcTo(2f, 2f, 0f, false, true, 20f, 7.5f)
++                verticalLineTo(19f)
++                arcTo(2f, 2f, 0f, false, true, 18f, 21f)
++                horizontalLineTo(6f)
++                arcTo(2f, 2f, 0f, false, true, 4f, 19f)
++                verticalLineTo(7.5f)
++                arcTo(2f, 2f, 0f, false, true, 6f, 5.5f)
++                horizontalLineTo(8f)
++            }
++            strokePath {
++                moveTo(8.5f, 12f); horizontalLineTo(15.5f)
++                moveTo(8.5f, 16f); horizontalLineTo(13f)
++            }
++        }
++    }
++
++    val Lock: ImageVector by lazy {
++        linearIcon("ModernLock") {
++            strokePath {
++                moveTo(5.5f, 11f)
++                horizontalLineTo(18.5f)
++                arcTo(2f, 2f, 0f, false, true, 20.5f, 13f)
++                verticalLineTo(19f)
++                arcTo(2f, 2f, 0f, false, true, 18.5f, 21f)
++                horizontalLineTo(5.5f)
++                arcTo(2f, 2f, 0f, false, true, 3.5f, 19f)
++                verticalLineTo(13f)
++                arcTo(2f, 2f, 0f, false, true, 5.5f, 11f)
++                close()
++            }
++            strokePath {
++                moveTo(8f, 11f)
++                verticalLineTo(7.5f)
++                arcTo(4f, 4f, 0f, false, true, 16f, 7.5f)
++                verticalLineTo(11f)
++            }
++        }
++    }
++
++    val Unlock: ImageVector by lazy {
++        linearIcon("ModernUnlock") {
++            strokePath {
++                moveTo(5.5f, 11f)
++                horizontalLineTo(18.5f)
++                arcTo(2f, 2f, 0f, false, true, 20.5f, 13f)
++                verticalLineTo(19f)
++                arcTo(2f, 2f, 0f, false, true, 18.5f, 21f)
++                horizontalLineTo(5.5f)
++                arcTo(2f, 2f, 0f, false, true, 3.5f, 19f)
++                verticalLineTo(13f)
++                arcTo(2f, 2f, 0f, false, true, 5.5f, 11f)
++                close()
++            }
++            strokePath {
++                moveTo(8f, 11f)
++                verticalLineTo(7.5f)
++                arcTo(4f, 4f, 0f, false, true, 15.5f, 5.5f)
++            }
++        }
++    }
++
++    val ScrollWheel: ImageVector by lazy {
++        linearIcon("ModernScrollWheel") {
++            strokePath {
++                moveTo(8f, 8.5f); lineTo(12f, 4.5f); lineTo(16f, 8.5f)
++                moveTo(8f, 15.5f); lineTo(12f, 19.5f); lineTo(16f, 15.5f)
++            }
++        }
++    }
++
++    val ClickPointer: ImageVector by lazy {
++        linearIcon("ModernClickPointer") {
++            strokePath {
++                moveTo(5f, 4f)
++                lineTo(11.5f, 19.5f)
++                lineTo(14f, 13.5f)
++                lineTo(20f, 11f)
++                close()
++            }
++        }
++    }
++
++    val Send: ImageVector by lazy {
++        linearIcon("ModernSend") {
++            strokePath {
++                moveTo(21f, 3f)
++                lineTo(14.5f, 21f)
++                lineTo(11f, 13f)
++                lineTo(3f, 9.5f)
++                close()
++                moveTo(21f, 3f)
++                lineTo(11f, 13f)
++            }
++        }
++    }
++}
 diff --git a/app/src/main/java/com/atharok/btremote/data/dataStore/SettingsDataStore.kt b/app/src/main/java/com/atharok/btremote/data/dataStore/SettingsDataStore.kt
 index 4d85108..6f43e9b 100644
 --- a/app/src/main/java/com/atharok/btremote/data/dataStore/SettingsDataStore.kt
@@ -634,7 +1264,7 @@ index 182ba46..bda8254 100644
          }
      }
 diff --git a/app/src/main/java/com/atharok/btremote/ui/screens/RemoteScreen.kt b/app/src/main/java/com/atharok/btremote/ui/screens/RemoteScreen.kt
-index b1cd4e6..87df8ed 100644
+index b1cd4e6..1fbd7eb 100644
 --- a/app/src/main/java/com/atharok/btremote/ui/screens/RemoteScreen.kt
 +++ b/app/src/main/java/com/atharok/btremote/ui/screens/RemoteScreen.kt
 @@ -4,19 +4,33 @@ import android.bluetooth.BluetoothHidDevice
@@ -1313,7 +1943,7 @@ index b1cd4e6..87df8ed 100644
 +    // Clipboard Text Injector Quick Button
 +    BasicIconButton(
 +        onClick = onClipboardDialogVisible,
-+        icon = Icons.Rounded.ContentPaste,
++        icon = AppIcons.Clipboard,
 +        contentDescription = "剪贴板注入"
 +    )
  
@@ -1326,7 +1956,7 @@ index b1cd4e6..87df8ed 100644
 +        // Clipboard Text Injector Menu Item
 +        BasicDropdownMenuItem(
 +            text = "剪贴板文本注入",
-+            icon = Icons.Rounded.ContentPaste,
++            icon = AppIcons.Clipboard,
 +            onClick = {
 +                closeDropdownMenu()
 +                onClipboardDialogVisible()
@@ -1810,10 +2440,10 @@ index fe419ec..2644555 100644
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/keyboard/ClipboardInjectorDialog.kt b/app/src/main/java/com/atharok/btremote/ui/views/keyboard/ClipboardInjectorDialog.kt
 new file mode 100644
-index 0000000..243c364
+index 0000000..36c5038
 --- /dev/null
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/keyboard/ClipboardInjectorDialog.kt
-@@ -0,0 +1,228 @@
+@@ -0,0 +1,229 @@
 +package com.atharok.btremote.ui.views.keyboard
 +
 +import android.widget.Toast
@@ -1859,6 +2489,7 @@ index 0000000..243c364
 +import androidx.compose.ui.unit.dp
 +import androidx.compose.ui.unit.sp
 +import androidx.compose.ui.window.Dialog
++import com.atharok.btremote.common.utils.AppIcons
 +
 +@Composable
 +fun ClipboardInjectorDialog(
@@ -1899,10 +2530,10 @@ index 0000000..243c364
 +                    modifier = Modifier.fillMaxWidth()
 +                ) {
 +                    Icon(
-+                        imageVector = Icons.Rounded.ContentPaste,
++                        imageVector = AppIcons.Clipboard,
 +                        contentDescription = null,
 +                        tint = MaterialTheme.colorScheme.primary,
-+                        modifier = Modifier.size(24.dp)
++                        modifier = Modifier.size(22.dp)
 +                    )
 +                    Spacer(modifier = Modifier.width(10.dp))
 +                    Text(
@@ -1943,7 +2574,7 @@ index 0000000..243c364
 +                        modifier = Modifier.height(34.dp)
 +                    ) {
 +                        Icon(
-+                            imageVector = Icons.Rounded.ContentPaste,
++                            imageVector = AppIcons.Clipboard,
 +                            contentDescription = null,
 +                            modifier = Modifier.size(15.dp)
 +                        )
@@ -2030,12 +2661,12 @@ index 0000000..243c364
 +                        )
 +                    ) {
 +                        Icon(
-+                            imageVector = Icons.Rounded.Send,
++                            imageVector = AppIcons.Send,
 +                            contentDescription = null,
 +                            modifier = Modifier.size(16.dp)
 +                        )
 +                        Spacer(modifier = Modifier.width(6.dp))
-+                        Text("一键发送 🚀", fontWeight = FontWeight.Bold)
++                        Text("一键发送", fontWeight = FontWeight.Bold)
 +                    }
 +                }
 +            }
@@ -2044,10 +2675,10 @@ index 0000000..243c364
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/mouse/AirMouseView.kt b/app/src/main/java/com/atharok/btremote/ui/views/mouse/AirMouseView.kt
 new file mode 100644
-index 0000000..a25a7ef
+index 0000000..eb1550a
 --- /dev/null
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/mouse/AirMouseView.kt
-@@ -0,0 +1,575 @@
+@@ -0,0 +1,576 @@
 +package com.atharok.btremote.ui.views.mouse
 +
 +import android.view.Surface
@@ -2119,6 +2750,7 @@ index 0000000..a25a7ef
 +import androidx.compose.ui.unit.dp
 +import androidx.compose.ui.unit.sp
 +import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import com.atharok.btremote.common.utils.AppIcons
 +import com.atharok.btremote.common.utils.Ref
 +import com.atharok.btremote.domain.entities.remoteInput.MouseAction
 +import com.atharok.btremote.presentation.viewmodel.GyroscopeSensorViewModel
@@ -2224,7 +2856,7 @@ index 0000000..a25a7ef
 +                modifier = Modifier.height(34.dp)
 +            ) {
 +                Icon(
-+                    imageVector = Icons.Rounded.CenterFocusStrong,
++                    imageVector = AppIcons.AirMouse,
 +                    contentDescription = null,
 +                    modifier = Modifier.size(16.dp)
 +                )
@@ -2278,7 +2910,7 @@ index 0000000..a25a7ef
 +                modifier = Modifier.height(34.dp)
 +            ) {
 +                Icon(
-+                    imageVector = if (isAlwaysActive) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
++                    imageVector = if (isAlwaysActive) AppIcons.Lock else AppIcons.Unlock,
 +                    contentDescription = null,
 +                    modifier = Modifier.size(16.dp)
 +                )
@@ -2413,7 +3045,7 @@ index 0000000..a25a7ef
 +                verticalAlignment = Alignment.CenterVertically
 +            ) {
 +                Icon(
-+                    imageVector = Icons.Rounded.Sensors,
++                    imageVector = AppIcons.AirMouse,
 +                    contentDescription = null,
 +                    tint = if (isActive) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
 +                    modifier = Modifier.size(22.dp)
@@ -2440,7 +3072,7 @@ index 0000000..a25a7ef
 +        ) {
 +            // Left Mouse Button
 +            AirMouseButton(
-+                icon = Icons.Rounded.TouchApp,
++                icon = AppIcons.ClickPointer,
 +                label = "左键 (Click)",
 +                onDown = {
 +                    activeMouseAction.value = MouseAction.MOUSE_CLICK_LEFT
@@ -2496,7 +3128,7 @@ index 0000000..a25a7ef
 +                    horizontalAlignment = Alignment.CenterHorizontally
 +                ) {
 +                    Icon(
-+                        imageVector = Icons.Rounded.UnfoldMore,
++                        imageVector = AppIcons.ScrollWheel,
 +                        contentDescription = "滚轮",
 +                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
 +                        modifier = Modifier.size(22.dp)
@@ -2509,7 +3141,7 @@ index 0000000..a25a7ef
 +
 +            // Right Mouse Button
 +            AirMouseButton(
-+                icon = Icons.Rounded.Menu,
++                icon = AppIcons.Menu,
 +                label = "右键 (Menu)",
 +                onDown = {
 +                    activeMouseAction.value = MouseAction.MOUSE_CLICK_RIGHT
@@ -2829,7 +3461,7 @@ index f1b7eb3..fc8fd55 100644
 \ No newline at end of file
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/mouse/MousePadLayout.kt b/app/src/main/java/com/atharok/btremote/ui/views/mouse/MousePadLayout.kt
-index a36997a..2fe3346 100644
+index a36997a..38389b9 100644
 --- a/app/src/main/java/com/atharok/btremote/ui/views/mouse/MousePadLayout.kt
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/mouse/MousePadLayout.kt
 @@ -1,27 +1,48 @@
@@ -3007,7 +3639,7 @@ index a36997a..2fe3346 100644
 +                verticalArrangement = Arrangement.Center
 +            ) {
 +                Icon(
-+                    imageVector = Icons.Rounded.UnfoldMore,
++                    imageVector = AppIcons.ScrollWheel,
 +                    contentDescription = "Middle Click",
 +                    tint = labelColor,
 +                    modifier = Modifier.size(18.dp)
@@ -3591,7 +4223,7 @@ index 045a99c..f977264 100644
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/remote/RemoteSkin.kt b/app/src/main/java/com/atharok/btremote/ui/views/remote/RemoteSkin.kt
 new file mode 100644
-index 0000000..5c4f7b6
+index 0000000..e74dbeb
 --- /dev/null
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/remote/RemoteSkin.kt
 @@ -0,0 +1,13 @@
@@ -3600,13 +4232,13 @@ index 0000000..5c4f7b6
 +enum class RemoteSkin(val title: String) {
 +    APPLE_TV("Apple TV"),
 +    XIAOMI_MI("小米遥控"),
-+    CLASSIC("经典全功能")
++    CLASSIC("经典全能")
 +}
 +
 +enum class JogWheelMode(val title: String) {
-+    DIRECTION("标准方向键 (支持长按)"),
-+    SEEK("转盘快进/快退 ⏪ ⏩"),
-+    VOLUME("转盘音量微调 🔉 🔊")
++    DIRECTION("标准方向键 · 长按连滚"),
++    SEEK("转盘快进 / 快退"),
++    VOLUME("转盘音量微调")
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/remote/VerticalButtonsLayout.kt b/app/src/main/java/com/atharok/btremote/ui/views/remote/VerticalButtonsLayout.kt
 index d57c23d..220057c 100644
