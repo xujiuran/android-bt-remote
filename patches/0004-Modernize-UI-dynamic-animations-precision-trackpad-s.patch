@@ -1,4 +1,4 @@
-From a6a103b48cb4fa4d00bc170c8bce63a70cfbaa7b Mon Sep 17 00:00:00 2001
+From 5fbe2cc4fa2387e88e447cb63ed76fbd0985e51c Mon Sep 17 00:00:00 2001
 From: xuchaojie <chaojie.xu@visionacademy.cn>
 Date: Tue, 3 Nov 2026 17:32:59 +0800
 Subject: [PATCH] Modernize UI: Apple TV and Xiaomi physical skins, Jog-Wheel
@@ -9,16 +9,17 @@ Subject: [PATCH] Modernize UI: Apple TV and Xiaomi physical skins, Jog-Wheel
  .idea/codeStyles/Project.xml                  | 123 ++++
  .idea/codeStyles/codeStyleConfig.xml          |   5 +
  .../atharok/btremote/common/utils/AppIcons.kt |  80 ++-
+ .../btremote/common/utils/Constants.kt        |   2 +-
  .../common/utils/icons/ModernIcons.kt         | 637 ++++++++++++++++++
- .../data/dataStore/SettingsDataStore.kt       |   2 +-
+ .../data/dataStore/SettingsDataStore.kt       |   4 +-
  .../services/BluetoothHidService.kt           |  13 +-
  .../components/customButtons/BasicButton.kt   | 126 ++--
  .../ui/components/customButtons/HoldButton.kt |  32 +-
  .../ui/screens/DeviceDiscoveryScreen.kt       | 122 +++-
  .../ui/screens/DevicesSelectionScreen.kt      | 382 +++++++++--
  .../btremote/ui/screens/RemoteScreen.kt       | 591 +++++++++++++---
- .../com/atharok/btremote/ui/theme/Color.kt    |  86 +--
- .../btremote/ui/views/DeviceItemView.kt       | 249 ++++---
+ .../com/atharok/btremote/ui/theme/Color.kt    | 108 +--
+ .../btremote/ui/views/DeviceItemView.kt       | 254 ++++---
  .../views/keyboard/ClipboardInjectorDialog.kt | 229 +++++++
  .../btremote/ui/views/mouse/AirMouseView.kt   | 576 ++++++++++++++++
  .../btremote/ui/views/mouse/MousePad.kt       | 111 ++-
@@ -33,7 +34,7 @@ Subject: [PATCH] Modernize UI: Apple TV and Xiaomi physical skins, Jog-Wheel
  .../res/drawable/ic_launcher_foreground.xml   |  52 +-
  .../main/res/drawable/ic_splash_screen.xml    | 145 +---
  .../main/res/drawable/notification_icon.xml   |  41 +-
- 27 files changed, 4463 insertions(+), 758 deletions(-)
+ 28 files changed, 4481 insertions(+), 771 deletions(-)
  create mode 100644 .idea/codeStyles/Project.xml
  create mode 100644 .idea/codeStyles/codeStyleConfig.xml
  create mode 100644 app/src/main/java/com/atharok/btremote/common/utils/icons/ModernIcons.kt
@@ -361,6 +362,19 @@ index 99ed6b8..1136afe 100644
 +    val MouseScrollDown get() = ModernIcons.ChevronDown
  }
 \ No newline at end of file
+diff --git a/app/src/main/java/com/atharok/btremote/common/utils/Constants.kt b/app/src/main/java/com/atharok/btremote/common/utils/Constants.kt
+index 03fdb45..39a93d8 100644
+--- a/app/src/main/java/com/atharok/btremote/common/utils/Constants.kt
++++ b/app/src/main/java/com/atharok/btremote/common/utils/Constants.kt
+@@ -15,7 +15,7 @@ const val DATA_STORE_PREFERENCES_SETTINGS_NAME = "dataStoreSettings"
+ // ---- Settings default value ----
+ 
+ // ---- Appearance ----
+-val DEFAULT_THEME = ThemeEntity.SYSTEM
++val DEFAULT_THEME = ThemeEntity.DARK
+ const val DEFAULT_USE_BLACK_COLOR_FOR_DARK_THEME: Boolean = false
+ const val DEFAULT_USE_FULL_SCREEN: Boolean = false
+ 
 diff --git a/app/src/main/java/com/atharok/btremote/common/utils/icons/ModernIcons.kt b/app/src/main/java/com/atharok/btremote/common/utils/icons/ModernIcons.kt
 new file mode 100644
 index 0000000..0d772de
@@ -1005,9 +1019,18 @@ index 0000000..0d772de
 +    }
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/data/dataStore/SettingsDataStore.kt b/app/src/main/java/com/atharok/btremote/data/dataStore/SettingsDataStore.kt
-index 4d85108..6f43e9b 100644
+index 4d85108..89755d5 100644
 --- a/app/src/main/java/com/atharok/btremote/data/dataStore/SettingsDataStore.kt
 +++ b/app/src/main/java/com/atharok/btremote/data/dataStore/SettingsDataStore.kt
+@@ -108,7 +108,7 @@ class SettingsDataStore(private val context: Context) {
+                 } catch (_: IllegalArgumentException) {
+                     DEFAULT_THEME
+                 },
+-                useDynamicColors = preferences[useDynamicColorsKey] ?: isDynamicColorsAvailable(),
++                useDynamicColors = preferences[useDynamicColorsKey] ?: false,
+                 useBlackColorForDarkTheme = preferences[useBlackColorForDarkThemeKey] ?: DEFAULT_USE_BLACK_COLOR_FOR_DARK_THEME,
+                 useFullScreen = preferences[useFullScreenKey] ?: DEFAULT_USE_FULL_SCREEN
+             )
 @@ -310,7 +310,7 @@ class SettingsDataStore(private val context: Context) {
          context.dataStore.data
              .catchException()
@@ -1309,7 +1332,7 @@ index ab77d5f..5fcb15a 100644
 \ No newline at end of file
 +}
 diff --git a/app/src/main/java/com/atharok/btremote/ui/screens/DeviceDiscoveryScreen.kt b/app/src/main/java/com/atharok/btremote/ui/screens/DeviceDiscoveryScreen.kt
-index f718bf9..bc0223c 100644
+index f718bf9..86d6732 100644
 --- a/app/src/main/java/com/atharok/btremote/ui/screens/DeviceDiscoveryScreen.kt
 +++ b/app/src/main/java/com/atharok/btremote/ui/screens/DeviceDiscoveryScreen.kt
 @@ -3,17 +3,30 @@ package com.atharok.btremote.ui.screens
@@ -1365,8 +1388,8 @@ index f718bf9..bc0223c 100644
 -                    )
 +                    .padding(horizontal = dimensionResource(id = R.dimen.padding_max), vertical = 12.dp),
 +                shape = RoundedCornerShape(20.dp),
-+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-+                border = BorderStroke(1.dp, primary.copy(alpha = if (isDiscovering) 0.45f else 0.2f))
++                color = MaterialTheme.colorScheme.surface,
++                border = BorderStroke(1.dp, primary.copy(alpha = if (isDiscovering) 0.45f else 0.25f))
              ) {
 -                if(isDiscovering || devices.isNotEmpty()) {
 -                    Row(
@@ -1445,8 +1468,8 @@ index f718bf9..bc0223c 100644
 +                    .clip(RoundedCornerShape(18.dp))
 +                    .clickable { connectToDevice(device.macAddress) },
 +                shape = RoundedCornerShape(18.dp),
-+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
++                color = MaterialTheme.colorScheme.surface,
++                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
 +            ) {
 +                Row(
 +                    modifier = Modifier
@@ -1477,7 +1500,7 @@ index f718bf9..bc0223c 100644
  }
 \ No newline at end of file
 diff --git a/app/src/main/java/com/atharok/btremote/ui/screens/DevicesSelectionScreen.kt b/app/src/main/java/com/atharok/btremote/ui/screens/DevicesSelectionScreen.kt
-index 182ba46..175a0a0 100644
+index 182ba46..6aefa5a 100644
 --- a/app/src/main/java/com/atharok/btremote/ui/screens/DevicesSelectionScreen.kt
 +++ b/app/src/main/java/com/atharok/btremote/ui/screens/DevicesSelectionScreen.kt
 @@ -4,24 +4,44 @@ import android.bluetooth.BluetoothHidDevice
@@ -1829,9 +1852,9 @@ index 182ba46..175a0a0 100644
 +    Surface(
 +        modifier = modifier.fillMaxWidth(),
 +        shape = RoundedCornerShape(24.dp),
-+        color = Color.Transparent,
++        color = MaterialTheme.colorScheme.surface,
 +        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
-+        shadowElevation = 6.dp
++        shadowElevation = 0.dp
 +    ) {
          Column(
              modifier = Modifier
@@ -1843,8 +1866,8 @@ index 182ba46..175a0a0 100644
 +                .background(
 +                    Brush.linearGradient(
 +                        colors = listOf(
-+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
-+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
++                            MaterialTheme.colorScheme.surfaceVariant,
++                            MaterialTheme.colorScheme.surface
 +                        )
 +                    )
 +                )
@@ -1955,7 +1978,7 @@ index 182ba46..175a0a0 100644
 +                    shape = RoundedCornerShape(14.dp),
 +                    colors = ButtonDefaults.buttonColors(
 +                        containerColor = primary,
-+                        contentColor = Color.White
++                        contentColor = MaterialTheme.colorScheme.onPrimary
 +                    ),
 +                    modifier = Modifier
 +                        .weight(1f)
@@ -2765,7 +2788,7 @@ index b1cd4e6..1fbd7eb 100644
  
  private fun PhysicalVolumeButtonAction.doPhysicalVolumeAction(
 diff --git a/app/src/main/java/com/atharok/btremote/ui/theme/Color.kt b/app/src/main/java/com/atharok/btremote/ui/theme/Color.kt
-index 58a914d..ec97510 100644
+index 58a914d..c7063ea 100644
 --- a/app/src/main/java/com/atharok/btremote/ui/theme/Color.kt
 +++ b/app/src/main/java/com/atharok/btremote/ui/theme/Color.kt
 @@ -2,30 +2,30 @@ package com.atharok.btremote.ui.theme
@@ -2773,42 +2796,49 @@ index 58a914d..ec97510 100644
  import androidx.compose.ui.graphics.Color
  
 -val primaryLight = Color(0xFF405F90)
-+val primaryLight = Color(0xFF1C1D21)
++val primaryLight = Color(0xFF0284C7)
  val onPrimaryLight = Color(0xFFFFFFFF)
 -val primaryContainerLight = Color(0xFFD6E3FF)
 -val onPrimaryContainerLight = Color(0xFF264777)
 -val secondaryLight = Color(0xFF555F71)
-+val primaryContainerLight = Color(0xFFE2E6ED)
-+val onPrimaryContainerLight = Color(0xFF1C1D21)
-+val secondaryLight = Color(0xFF4A4E57)
++val primaryContainerLight = Color(0xFFE0F2FE)
++val onPrimaryContainerLight = Color(0xFF075985)
++val secondaryLight = Color(0xFF475569)
  val onSecondaryLight = Color(0xFFFFFFFF)
 -val secondaryContainerLight = Color(0xFFD9E2F9)
 -val onSecondaryContainerLight = Color(0xFF3E4758)
 -val tertiaryLight = Color(0xFF6F5575)
-+val secondaryContainerLight = Color(0xFFD6DBE3)
-+val onSecondaryContainerLight = Color(0xFF2E323A)
-+val tertiaryLight = Color(0xFF383B42)
++val secondaryContainerLight = Color(0xFFE2E8F0)
++val onSecondaryContainerLight = Color(0xFF1E293B)
++val tertiaryLight = Color(0xFF0EA5E9)
  val onTertiaryLight = Color(0xFFFFFFFF)
 -val tertiaryContainerLight = Color(0xFFF9D8FD)
 -val onTertiaryContainerLight = Color(0xFF563E5C)
-+val tertiaryContainerLight = Color(0xFFDFE3EB)
-+val onTertiaryContainerLight = Color(0xFF1E2127)
- val errorLight = Color(0xFFBA1A1A)
+-val errorLight = Color(0xFFBA1A1A)
++val tertiaryContainerLight = Color(0xFFE0F2FE)
++val onTertiaryContainerLight = Color(0xFF0369A1)
++val errorLight = Color(0xFFDC2626)
  val onErrorLight = Color(0xFFFFFFFF)
- val errorContainerLight = Color(0xFFFFDAD6)
- val onErrorContainerLight = Color(0xFF93000A)
+-val errorContainerLight = Color(0xFFFFDAD6)
+-val onErrorContainerLight = Color(0xFF93000A)
 -val backgroundLight = Color(0xFFF9F9FF)
-+val backgroundLight = Color(0xFFE5E9EF)
- val onBackgroundLight = Color(0xFF191C20)
+-val onBackgroundLight = Color(0xFF191C20)
 -val surfaceLight = Color(0xFFF9F9FF)
-+val surfaceLight = Color(0xFFEFF3F8)
- val onSurfaceLight = Color(0xFF191C20)
+-val onSurfaceLight = Color(0xFF191C20)
 -val surfaceVariantLight = Color(0xFFE0E2EC)
-+val surfaceVariantLight = Color(0xFFD9DEE6)
- val onSurfaceVariantLight = Color(0xFF44474E)
- val outlineLight = Color(0xFF74777F)
+-val onSurfaceVariantLight = Color(0xFF44474E)
+-val outlineLight = Color(0xFF74777F)
 -val outlineVariantLight = Color(0xFFC4C6CF)
-+val outlineVariantLight = Color(0xFFB0B7C2)
++val errorContainerLight = Color(0xFFFEE2E2)
++val onErrorContainerLight = Color(0xFF991B1B)
++val backgroundLight = Color(0xFFF4F7FB)
++val onBackgroundLight = Color(0xFF0F172A)
++val surfaceLight = Color(0xFFFFFFFF)
++val onSurfaceLight = Color(0xFF0F172A)
++val surfaceVariantLight = Color(0xFFE9EFF6)
++val onSurfaceVariantLight = Color(0xFF475569)
++val outlineLight = Color(0xFF94A3B8)
++val outlineVariantLight = Color(0xFFCBD5E1)
  val scrimLight = Color(0xFF000000)
  val inverseSurfaceLight = Color(0xFF2E3036)
  val inverseOnSurfaceLight = Color(0xFFF0F0F7)
@@ -2828,22 +2858,10 @@ index 58a914d..ec97510 100644
 -val onTertiaryDark = Color(0xFF3F2845)
 -val tertiaryContainerDark = Color(0xFF563E5C)
 -val onTertiaryContainerDark = Color(0xFFF9D8FD)
-+val primaryDark = Color(0xFFF1F3F7)
-+val onPrimaryDark = Color(0xFF141518)
-+val primaryContainerDark = Color(0xFF282B33)
-+val onPrimaryContainerDark = Color(0xFFF1F3F7)
-+val secondaryDark = Color(0xFFB0B5C0)
-+val onSecondaryDark = Color(0xFF1A1C21)
-+val secondaryContainerDark = Color(0xFF2E323B)
-+val onSecondaryContainerDark = Color(0xFFE2E6EF)
-+val tertiaryDark = Color(0xFFC7CBD6)
-+val onTertiaryDark = Color(0xFF20232A)
-+val tertiaryContainerDark = Color(0xFF383C47)
-+val onTertiaryContainerDark = Color(0xFFE5E9F2)
- val errorDark = Color(0xFFFFB4AB)
- val onErrorDark = Color(0xFF690005)
- val errorContainerDark = Color(0xFF93000A)
- val onErrorContainerDark = Color(0xFFFFDAD6)
+-val errorDark = Color(0xFFFFB4AB)
+-val onErrorDark = Color(0xFF690005)
+-val errorContainerDark = Color(0xFF93000A)
+-val onErrorContainerDark = Color(0xFFFFDAD6)
 -val backgroundDark = Color(0xFF111318)
 -val onBackgroundDark = Color(0xFFE2E2E9)
 -val surfaceDark = Color(0xFF111318)
@@ -2852,14 +2870,30 @@ index 58a914d..ec97510 100644
 -val onSurfaceVariantDark = Color(0xFFC4C6CF)
 -val outlineDark = Color(0xFF8E9099)
 -val outlineVariantDark = Color(0xFF44474E)
-+val backgroundDark = Color(0xFF111316)
-+val onBackgroundDark = Color(0xFFE5E8EE)
-+val surfaceDark = Color(0xFF1B1D22)
-+val onSurfaceDark = Color(0xFFE5E8EE)
-+val surfaceVariantDark = Color(0xFF262931)
-+val onSurfaceVariantDark = Color(0xFF9AA0AC)
-+val outlineDark = Color(0xFF565B67)
-+val outlineVariantDark = Color(0xFF3A3E48)
++val primaryDark = Color(0xFF38BDF8)
++val onPrimaryDark = Color(0xFF041421)
++val primaryContainerDark = Color(0xFF0D283D)
++val onPrimaryContainerDark = Color(0xFFBAE6FD)
++val secondaryDark = Color(0xFF94A3B8)
++val onSecondaryDark = Color(0xFF0F172A)
++val secondaryContainerDark = Color(0xFF1E2634)
++val onSecondaryContainerDark = Color(0xFFE2E8F0)
++val tertiaryDark = Color(0xFF7DD3FC)
++val onTertiaryDark = Color(0xFF082F49)
++val tertiaryContainerDark = Color(0xFF16324A)
++val onTertiaryContainerDark = Color(0xFFE0F2FE)
++val errorDark = Color(0xFFF87171)
++val onErrorDark = Color(0xFF450A0A)
++val errorContainerDark = Color(0xFF7F1D1D)
++val onErrorContainerDark = Color(0xFFFEE2E2)
++val backgroundDark = Color(0xFF0E1117)
++val onBackgroundDark = Color(0xFFF1F5F9)
++val surfaceDark = Color(0xFF141821)
++val onSurfaceDark = Color(0xFFF1F5F9)
++val surfaceVariantDark = Color(0xFF1B212E)
++val onSurfaceVariantDark = Color(0xFF94A3B8)
++val outlineDark = Color(0xFF475569)
++val outlineVariantDark = Color(0xFF2B3445)
  val scrimDark = Color(0xFF000000)
 -val inverseSurfaceDark = Color(0xFFE2E2E9)
 -val inverseOnSurfaceDark = Color(0xFF2E3036)
@@ -2885,10 +2919,10 @@ index 58a914d..ec97510 100644
  val primaryDarkMediumContrast = Color(0xFFCCDDFF)
  val onPrimaryDarkMediumContrast = Color(0xFF002550)
 diff --git a/app/src/main/java/com/atharok/btremote/ui/views/DeviceItemView.kt b/app/src/main/java/com/atharok/btremote/ui/views/DeviceItemView.kt
-index fe419ec..57fd5e7 100644
+index fe419ec..1506171 100644
 --- a/app/src/main/java/com/atharok/btremote/ui/views/DeviceItemView.kt
 +++ b/app/src/main/java/com/atharok/btremote/ui/views/DeviceItemView.kt
-@@ -1,31 +1,61 @@
+@@ -1,31 +1,66 @@
  package com.atharok.btremote.ui.views
  
 -import androidx.compose.foundation.Image
@@ -2941,15 +2975,20 @@ index fe419ec..57fd5e7 100644
 +fun getSmartDeviceIcon(name: String, fallbackIcon: ImageVector): ImageVector {
 +    val lower = name.lowercase()
 +    return when {
-+        lower.contains("n1") || lower.contains("phicomm") || lower.contains("tv") ||
-+            lower.contains("box") || lower.contains("shield") || lower.contains("fire") ||
-+            lower.contains("atv") || lower.contains("mi ") || lower.contains("mibox") -> ModernIcons.Tv
++        lower.contains("watch") || lower.contains("band") -> AppIcons.Wearable
++        lower.contains("buds") || lower.contains("bullets") || lower.contains("airpods") ||
++            lower.contains("headphone") || lower.contains("earphone") -> AppIcons.AudioVideo
++        lower.contains("p230") || lower.contains("n1") || lower.contains("phicomm") ||
++            lower.contains("apple tv") || lower.contains("atv") || lower.contains("mibox") ||
++            lower.contains("mi box") || lower.contains("shield") || lower.contains("fire") ||
++            lower.contains("tv") || lower.contains("box") -> ModernIcons.Tv
 +        lower.contains("macbook") || lower.contains("mac") || lower.contains("imac") ||
 +            lower.contains("pc") || lower.contains("windows") || lower.contains("thinkpad") ||
 +            lower.contains("dell") || lower.contains("lenovo") || lower.contains("laptop") -> ModernIcons.Laptop
-+        lower.contains("iphone") || lower.contains("ipad") || lower.contains("android") ||
-+            lower.contains("galaxy") || lower.contains("pixel") || lower.contains("xiaomi") ||
-+            lower.contains("huawei") || lower.contains("oppo") || lower.contains("vivo") -> ModernIcons.Phone
++        lower.contains("redmi") || lower.contains("oneplus") || lower.contains("iphone") ||
++            lower.contains("ipad") || lower.contains("android") || lower.contains("galaxy") ||
++            lower.contains("pixel") || lower.contains("xiaomi") || lower.contains("huawei") ||
++            lower.contains("oppo") || lower.contains("vivo") -> ModernIcons.Phone
 +        lower.contains("deck") || lower.contains("steam") || lower.contains("switch") ||
 +            lower.contains("playstation") || lower.contains("xbox") -> ModernIcons.Gamepad
 +        else -> fallbackIcon
@@ -2958,7 +2997,7 @@ index fe419ec..57fd5e7 100644
  
  @Composable
  fun DeviceItemView(
-@@ -34,32 +64,59 @@ fun DeviceItemView(
+@@ -34,32 +69,59 @@ fun DeviceItemView(
      icon: ImageVector,
      modifier: Modifier = Modifier
  ) {
@@ -3033,7 +3072,7 @@ index fe419ec..57fd5e7 100644
              )
          }
      }
-@@ -77,69 +134,107 @@ fun DeviceItemView(
+@@ -77,69 +139,107 @@ fun DeviceItemView(
      unpair: () -> Unit,
      modifier: Modifier = Modifier
  ) {
@@ -3054,9 +3093,9 @@ index fe419ec..57fd5e7 100644
 -        verticalAlignment = Alignment.CenterVertically,
 -        horizontalArrangement = Arrangement.SpaceBetween
 +        shape = RoundedCornerShape(18.dp),
-+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
++        color = MaterialTheme.colorScheme.surface,
 +        border = BorderStroke(1.dp, borderColor),
-+        shadowElevation = 2.dp
++        shadowElevation = 0.dp
      ) {
 -        DeviceItemView(
 -            name, macAddress, icon, Modifier.weight(1f)
